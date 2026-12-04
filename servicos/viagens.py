@@ -63,6 +63,27 @@ def validar_datas_da_viagem(
     return erros
 
 
+NUMERO_DE_PESSOAS_MINIMO = 1
+NUMERO_DE_PESSOAS_MAXIMO = 4
+NUMERO_DE_PESSOAS_PADRAO = 2
+
+
+def validar_numero_de_pessoas(numero: int | None) -> str | None:
+    """RN-29: one to four people, two by default."""
+    if numero is None:
+        return "Informe o número de pessoas."
+    if not NUMERO_DE_PESSOAS_MINIMO <= numero <= NUMERO_DE_PESSOAS_MAXIMO:
+        return "Informe de 1 a 4 pessoas."
+    return None
+
+
+def motivo_de_bloqueio_da_conclusao(gastos_planejados: int) -> str | None:
+    """RN-27: a trip cannot be completed while it has planned expenses."""
+    if gastos_planejados:
+        return "Efetive ou exclua os gastos planejados antes de concluir a viagem."
+    return None
+
+
 def pode_excluir_viagem(estado: str) -> bool:
     """RN-06: completed trips stay in the history; the others can be deleted."""
     return estado in (STAND_BY, PLANEJAMENTO)

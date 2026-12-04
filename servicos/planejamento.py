@@ -4,9 +4,13 @@ from datetime import date
 from decimal import Decimal
 from typing import Protocol
 
-from servicos.despesas import ComValorEmBrl, total_em_brl
+from servicos.despesas import EFETIVO, PLANEJADO, ComValorEmBrl, total_em_brl
 
 MOVIMENTO_COMPRA = "compra"
+
+
+class ComSituacao(ComValorEmBrl, Protocol):
+    situacao: str
 
 
 class ComMovimento(ComValorEmBrl, Protocol):
@@ -33,6 +37,14 @@ def total_da_viagem(despesas: Sequence[ComMovimento]) -> Decimal:
     """RN-14: expenses, plus each balance's purchase cost not yet allocated."""
     gastos = total_em_brl(d for d in despesas if d.movimento_saldo != MOVIMENTO_COMPRA)
     return gastos + sum(nao_alocado_por_saldo(despesas).values(), Decimal(0))
+
+
+def total_por_situacao(despesas: Iterable[ComSituacao]) -> dict[str, Decimal]:
+    """RN-26: effective and planned totals in BRL, kept apart for the trip screen."""
+    grupos: dict[str, list[ComSituacao]] = {EFETIVO: [], PLANEJADO: []}
+    for despesa in despesas:
+        grupos[despesa.situacao].append(despesa)
+    return {situacao: total_em_brl(itens) for situacao, itens in grupos.items()}
 
 
 def totais_por_ano(itens: Iterable[tuple[date, Decimal]]) -> dict[int, Decimal]:

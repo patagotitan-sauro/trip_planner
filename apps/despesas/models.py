@@ -16,6 +16,11 @@ class FormaPagamento(models.TextChoices):
     PIX = "pix", "Pix"
 
 
+class SituacaoDespesa(models.TextChoices):
+    EFETIVO = "efetivo", "Efetivo"
+    PLANEJADO = "planejado", "Planejado"
+
+
 class MovimentoSaldo(models.TextChoices):
     COMPRA = "compra", "Compra ou carga"
     USO = "uso", "Uso do saldo"
@@ -45,6 +50,9 @@ class Despesa(models.Model):
     categoria = models.ForeignKey(Categoria, on_delete=models.PROTECT, related_name="despesas")
     descricao = models.CharField(max_length=100)
     data = models.DateField(null=True, blank=True)
+    situacao = models.CharField(
+        max_length=20, choices=SituacaoDespesa.choices, default=SituacaoDespesa.EFETIVO
+    )
     valor_original = models.DecimalField(max_digits=14, decimal_places=2)
     moeda = models.CharField(max_length=3, validators=[moeda_iso])
     cotacao = models.DecimalField(max_digits=18, decimal_places=8, null=True, blank=True)
@@ -79,8 +87,11 @@ class Despesa(models.Model):
 
     @property
     def travada_por_saldo(self) -> bool:
-        """Posted balance movements (purchases, uses, closings) stay as recorded."""
-        return bool(self.saldo_id)
+        """Posted balance movements (purchases, uses, closings) stay as recorded.
+
+        A planned expense paid with a balance is only a reservation, so it can still change.
+        """
+        return bool(self.saldo_id) and self.situacao == SituacaoDespesa.EFETIVO
 
     def clean(self) -> None:
         if self.atividade_id and self.atividade.viagem_id != self.viagem_id:

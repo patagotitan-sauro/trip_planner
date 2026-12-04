@@ -11,6 +11,7 @@ DADOS = {
     "cidade": "Buenos Aires",
     "data_inicio": "2027-02-01",
     "data_fim": "2027-02-10",
+    "numero_de_pessoas": "2",
 }
 
 
@@ -104,7 +105,12 @@ def test_edit_changes_the_trip_and_keeps_its_state(logado):
         data_inicio=date(2024, 1, 1),
         data_fim=date(2024, 1, 5),
     )
-    dados = {"nome": "Novo", "data_inicio": "2024-01-01", "data_fim": "2024-01-06"}
+    dados = {
+        "nome": "Novo",
+        "numero_de_pessoas": "2",
+        "data_inicio": "2024-01-01",
+        "data_fim": "2024-01-06",
+    }
 
     response = logado.post(reverse("viagens:editar", args=[viagem.pk]), dados)
 
@@ -131,7 +137,9 @@ def test_edit_form_has_no_state_field_and_shows_current_values(logado):
 def test_edit_stand_by_trip_does_not_require_dates(logado):
     viagem = Viagem.objects.create(nome="Japão", estado=EstadoViagem.STAND_BY)
 
-    response = logado.post(reverse("viagens:editar", args=[viagem.pk]), {"nome": "Japão 2"})
+    dados = {"nome": "Japão 2", "numero_de_pessoas": "2"}
+
+    response = logado.post(reverse("viagens:editar", args=[viagem.pk]), dados)
 
     assert response.status_code == 302
     viagem.refresh_from_db()
@@ -165,3 +173,19 @@ def test_trip_form_and_page_have_no_budget_or_iof(logado):
     for html in (formulario, pagina):
         assert "rçamento" not in html
         assert "IOF" not in html
+
+
+def test_create_trip_without_number_of_people_is_rejected_and_saves_nothing(logado):
+    dados = {k: v for k, v in DADOS.items() if k != "numero_de_pessoas"}
+
+    response = logado.post(reverse("viagens:criar"), dados)
+
+    assert response.status_code == 200
+    assert not Viagem.objects.exists()
+
+
+def test_create_trip_with_more_than_four_people_is_rejected(logado):
+    response = logado.post(reverse("viagens:criar"), {**DADOS, "numero_de_pessoas": "5"})
+
+    assert response.status_code == 200
+    assert not Viagem.objects.exists()

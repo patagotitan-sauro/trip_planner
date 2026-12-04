@@ -68,6 +68,23 @@ def recompor_saldo(compras: Iterable[tuple[Decimal, Decimal]]) -> EstadoDoSaldo:
     return estado
 
 
+def disponivel(estado: EstadoDoSaldo, reservado: Decimal) -> Decimal:
+    """RN-28: what a new expense can still take, after planned expenses reserved theirs.
+
+    Both amounts are in the balance's currency (`valor_restante` is not BRL).
+    """
+    return max(estado.valor_restante - reservado, Decimal(0))
+
+
+def cabe_na_reserva(
+    estado: EstadoDoSaldo, reservado_pelos_outros: Decimal, valor_novo: Decimal
+) -> bool:
+    """RN-28: a planned expense (or its correction) fits only if the balance covers it."""
+    if valor_novo < 0:
+        raise ValueError("O valor reservado não pode ser negativo.")
+    return valor_novo <= disponivel(estado, reservado_pelos_outros)
+
+
 def motivo_de_bloqueio_da_compra(
     *,
     encerrado: bool,

@@ -5,6 +5,9 @@ from typing import Protocol
 
 from servicos.moeda import MOEDA_CASA, converter_para_brl
 
+EFETIVO = "efetivo"
+PLANEJADO = "planejado"
+
 CARTAO_CREDITO = "cartao_credito"
 CARTAO_DEBITO = "cartao_debito"
 CARTAO_PRE_PAGO = "cartao_pre_pago"
@@ -58,6 +61,11 @@ def validar_forma_de_pagamento(
     if forma_pagamento != CARTAO_CREDITO:
         return "Gasto em moeda estrangeira só pode ser pago no cartão de crédito, ou com saldo."
     return None
+
+
+def pode_efetivar(situacao: str) -> bool:
+    """RN-26: only a planned expense can be made effective."""
+    return situacao == PLANEJADO
 
 
 def total_em_brl(despesas: Iterable[ComValorEmBrl]) -> Decimal:

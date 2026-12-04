@@ -8,10 +8,10 @@ Aplicação web para uma família estudar viagens possíveis e decidir qual faze
 
 Na primeira versão:
 
-- Viagens, com nome e datas de início e fim (exceto em stand-by).
+- Viagens, com nome, número de pessoas e datas de início e fim (exceto em stand-by).
 - Destinos de cada viagem, com país e cidade.
 - Roteiro dia a dia, com atividades ligadas a gastos.
-- Gastos por categoria. Não há separação entre planejado e realizado: tudo é gasto.
+- Gastos por categoria, efetivos (já pagos) ou planejados (ainda não efetivados).
 - Viagens possíveis e planejadas, em estudo antes de decidir. A comparação é avaliação subjetiva do usuário.
 - Viagens em stand-by (adiadas ou congeladas), sem datas, editáveis com gastos e roteiro por dia numerado, que podem voltar ao planejamento.
 - Viagens em planejamento, com os gastos somados ao longo da pesquisa.
@@ -26,7 +26,6 @@ Fora da primeira versão:
 - Checklists de reservas.
 - Gráficos e relatórios.
 - Orçamento (total ou por categoria).
-- Planejado separado de realizado.
 - IOF, calculado ou estimado.
 - Spread cambial do banco ou da operadora.
 
@@ -52,7 +51,10 @@ Fora da primeira versão:
 | Destino | Local visitado em uma viagem, com país e cidade. |
 | Dia do roteiro | Um dia da viagem com suas atividades. |
 | Categoria | Tipo de gasto (por exemplo, hospedagem, transporte, alimentação). |
-| Gasto | Valor lançado em uma viagem, antes, durante ou depois dela, com categoria, moeda e valor. Não se distingue planejado de realizado. |
+| Gasto | Valor lançado em uma viagem, antes, durante ou depois dela, com categoria, moeda e valor. Pode ser efetivo ou planejado. |
+| Gasto efetivo | Gasto já pago. |
+| Gasto planejado | Gasto previsto, ainda não efetivado. Um gasto planejado pago com saldo reserva o valor do saldo. |
+| Número de pessoas | Quantas pessoas fazem a viagem, de 1 a 4. |
 | Cotação | Taxa para converter uma moeda em BRL. Sugerida por API e editável pelo usuário. |
 | País | Código ISO 3166-1 alfa-2 de um destino (por exemplo, BR, US). |
 | Moeda | Código ISO 4217 de um gasto (por exemplo, BRL, USD, EUR). |
@@ -89,9 +91,13 @@ Os números das regras não são reaproveitados. As regras RN-09 a RN-12, RN-15,
 - RN-18: a viagem está em um de três estados: stand-by, em planejamento ou concluída. A viagem em stand-by não tem data obrigatória, não aparece nas telas de planejamento e pode ser editada com gastos e roteiro em dias numerados (dia 1, dia 2 e assim por diante). Ela volta ao planejamento quando o usuário a inclui nele. As mudanças de estado permitidas são: stand-by para em planejamento; em planejamento para stand-by ou para concluída; concluída para em planejamento (reabrir). Uma viagem em stand-by só é concluída depois de voltar ao planejamento. Ao ir para stand-by, as datas da viagem são apagadas e a data de cada atividade vira o número do dia (dia 1 é a data de início); atividades anteriores à data de início mantêm a data. Ao voltar ao planejamento, o usuário informa as datas de início e fim, e o dia N de cada atividade vira a data de início mais N − 1 dias.
 - RN-21: qualquer membro autenticado pode excluir dados lançados por outro membro.
 - RN-22: o custo em BRL de um gasto pago com saldo é o custo médio por unidade do saldo da mesma moeda e do mesmo tipo (cartão pré-pago ou dinheiro) multiplicado pelo valor gasto. O custo médio é recalculado a cada compra ou carga: (custo em BRL restante + custo da nova compra) ÷ (valor restante + valor comprado).
-- RN-23: a página de viagens concluídas é agrupada por ano e mostra o total gasto de cada ano. A página de planejamento mostra o total gasto por ano nas viagens em planejamento. O ano de uma viagem é o ano da data de fim. Viagens em stand-by ficam fora desses totais.
+- RN-23: a página de viagens concluídas é agrupada por ano e mostra o total gasto de cada ano. A página de planejamento mostra o total gasto por ano nas viagens em planejamento. Esses totais somam gastos efetivos e planejados. O ano de uma viagem é o ano da data de fim. Viagens em stand-by ficam fora desses totais.
 - RN-24: uma atividade do roteiro pode ter vários gastos ligados a ela, para lançar os valores diretamente na atividade. Cada gasto pode ser ligado a no máximo uma atividade, ou a nenhuma.
 - RN-25: cada gasto tem uma categoria.
+- RN-26: cada gasto tem uma situação: efetivo (já pago) ou planejado (previsto, ainda não efetivado). Efetivar um gasto planejado pode corrigir valor, moeda e cotação; o valor em BRL é recalculado e gravado de novo. Se o gasto usa saldo, a reserva é recalculada (RN-28).
+- RN-27: uma viagem não pode ser concluída enquanto tiver gasto planejado. Antes de concluir, cada gasto planejado precisa ser efetivado ou excluído.
+- RN-28: um gasto planejado pago com saldo reserva o seu valor em BRL, calculado pelo custo médio do saldo (RN-22) no momento do lançamento. A reserva sai do saldo não alocado (RN-14), assim o custo não é contado duas vezes. Ao ser efetivado, o gasto consome a reserva, sem novo custo. Se a efetivação corrige o valor, a reserva é ajustada; se o saldo disponível não comporta o novo valor, a operação é bloqueada. Excluir um gasto planejado libera a reserva.
+- RN-29: toda viagem tem um número de pessoas, de 1 a 4. Ao criar a viagem, o padrão é 2. O número pode ser alterado depois, na edição da viagem.
 
 ## 6. Decisões em aberto
 
@@ -110,24 +116,25 @@ Cada requisito cita as regras de negócio em que se baseia. Todas as telas exige
 **Viagens**
 
 - RF-04: lista de viagens em planejamento e concluídas, estas agrupadas por ano, em tabelas com uma linha por viagem: nome, data de início, data de fim e total gasto em BRL, com o link "Editar" apenas nas viagens em planejamento (as concluídas e as em stand-by não têm; elas são editadas pela página da viagem). Dentro de cada tabela, a viagem que termina por último vem primeiro. As viagens em stand-by ficam em uma página própria, "Viagens em stand-by", acessível por um link na lista, com a mesma tabela e as mais recentemente criadas primeiro. As duas páginas podem ser filtradas por viagens nacionais ou internacionais. O total não conta de novo a compra ou a carga de saldo (RN-02, RN-14, RN-18, RN-23).
-- RF-05: criar e editar viagem com nome e datas de início e fim (opcionais em stand-by). Ao criar, o usuário informa também o primeiro destino, com país (padrão: Brasil) e cidade (RN-01, RN-03).
+- RF-05: criar e editar viagem com nome, número de pessoas e datas de início e fim (opcionais em stand-by) (RN-29). Ao criar, o usuário informa também o primeiro destino, com país (padrão: Brasil) e cidade (RN-01, RN-03).
 - RF-06: acrescentar outros destinos de uma viagem pelo botão "Acrescentar novo destino", sempre com país (padrão: Brasil) e cidade, e remover destinos (RN-01).
 - RF-07: montar o roteiro por data, ou por dia numerado em stand-by, com atividades em cada dia (RN-18, RN-24).
-- RF-08: mudar o estado da viagem pela página da viagem, com uma página de confirmação que explica o efeito: mover para stand-by, voltar ao planejamento (informando as datas), concluir e reabrir. A conclusão exige confirmação do usuário (RN-03, RN-14, RN-18).
+- RF-08: mudar o estado da viagem pela página da viagem, com uma página de confirmação que explica o efeito: mover para stand-by, voltar ao planejamento (informando as datas), concluir e reabrir. A conclusão exige confirmação do usuário e não é permitida com gastos planejados (RN-03, RN-14, RN-18, RN-27).
 - RF-09: excluir uma viagem em planejamento ou em stand-by, somente após confirmação do usuário, que vê quantos destinos, atividades e despesas serão apagados com ela. Viagens concluídas ficam no histórico e não podem ser excluídas. Qualquer membro pode excluir, inclusive o que foi lançado por outro (RN-06, RN-21).
 
 **Despesas**
 
-- RF-10: lançar gasto com data (opcional), categoria, moeda sugerida pelo país do destino, valor, forma de pagamento e cotação sugerida e editável. O gasto pode ser ligado a uma atividade (RN-04, RN-07, RN-08, RN-24, RN-25).
-- RF-12: listar os gastos de uma viagem, com o total em BRL.
+- RF-10: lançar gasto com data (opcional), categoria, situação (efetivo ou planejado), moeda sugerida pelo país do destino, valor, forma de pagamento e cotação sugerida e editável. O gasto pode ser ligado a uma atividade (RN-04, RN-07, RN-08, RN-24, RN-25, RN-26).
+- RF-12: listar os gastos de uma viagem, separando efetivos e planejados, com o total de cada grupo e o total em BRL (RN-23, RN-26).
 
 **Saldos**
 
 - RF-13: registrar compra de moeda em espécie e carga de cartão pré-pago, com moeda, valor e cotação (RN-13, RN-17).
-- RF-14: ao lançar gasto em moeda com saldo, perguntar se será pago com o saldo. Pago com saldo, o custo em BRL usa o custo médio (RN-14, RN-16, RN-22).
+- RF-14: ao lançar gasto em moeda com saldo, perguntar se será pago com o saldo. Pago com saldo, o custo em BRL usa o custo médio. Um gasto planejado pago com saldo reserva o valor (RN-14, RN-16, RN-22, RN-28).
 - RF-16: ao concluir a viagem, mostrar o saldo não alocado e encerrá-lo nas categorias de "Outros gastos" somente após confirmação (RN-14).
 
 **Planejamento e histórico**
 
 - RF-17: mostrar o total gasto por ano, nas viagens em planejamento (RN-23).
 - RF-19: mostrar as viagens concluídas por ano, com o total gasto de cada viagem e de cada ano (RN-06, RN-23).
+- RF-20: efetivar um gasto planejado, pela tela de resumo da viagem ou editando o gasto, podendo corrigir valor, moeda e cotação (RN-26, RN-28).

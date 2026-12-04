@@ -4,10 +4,12 @@ from django.contrib import messages
 from django.db.models import F
 from django.http import HttpRequest, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.views.decorators.http import require_POST
 
 from apps.planejamento.totais import total_gasto
 from apps.viagens.cotacao import pediu_sugestao, sugerir_no_formulario
 from apps.viagens.models import Viagem
+from servicos.despesas import EFETIVO, pode_efetivar
 from servicos.planejamento import nao_alocado_por_saldo
 
 from .forms import DespesaForm
@@ -68,6 +70,19 @@ def editar(request: HttpRequest, viagem_pk: int, pk: int) -> HttpResponse:
     if _bloqueada_por_saldo(request, despesa):
         return redirect("despesas:lista", viagem_pk=viagem_pk)
     return _formulario(request, despesa.viagem, despesa, "Editar gasto")
+
+
+@require_POST
+def efetivar(request: HttpRequest, viagem_pk: int, pk: int) -> HttpResponse:
+    """RF-20: marks a planned expense as effective; the amount is corrected on the edit form."""
+    despesa = get_object_or_404(Despesa, pk=pk, viagem_id=viagem_pk)
+    if not pode_efetivar(despesa.situacao):
+        messages.error(request, "Esse gasto já é efetivo.")
+        return redirect("despesas:lista", viagem_pk=viagem_pk)
+    despesa.situacao = EFETIVO
+    despesa.save(update_fields=["situacao"])
+    messages.success(request, "Gasto efetivado.")
+    return redirect("despesas:lista", viagem_pk=viagem_pk)
 
 
 def excluir(request: HttpRequest, viagem_pk: int, pk: int) -> HttpResponse:

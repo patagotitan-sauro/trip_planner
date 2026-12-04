@@ -74,6 +74,16 @@ Done out of sequence at the owner's request; it supersedes the items below that 
 - [x] Tests mock the network; no real calls in tests (an autouse fixture blocks `urlopen`).
 - Not done: suggesting the currency from the destination country (RN-07, RF-11); no rate cache.
 
+## Out of sequence: planned expenses, balance reservation and people count
+Done at the owner's request, before Phase 7; it extends the expense scope (RN-26 to RN-29).
+- [x] Spec: planned and effective expenses (RN-26), completion blocked by planned expenses (RN-27), reservation of balances by planned expenses (RN-28), number of people 1 to 4, default 2 (RN-29).
+- [x] Rules in `servicos/` (situation, available balance, completion block, people count, totals by situation) with unit tests.
+- [x] Schema: `Despesa.situacao` (default effective) and `Viagem.numero_de_pessoas` (default 2, 1 to 4); migrations `despesas/0011` and `viagens/0004`.
+- [x] Completion blocked while the trip has planned expenses (RN-27).
+- [x] Planned expense paid with a balance reserves it in the balance's currency; making it effective spends it (RN-28).
+- [x] People count on the trip form; "Efetivar" action for planned expenses (RF-20).
+- [x] Screens T01 (planned total in the trip list), T02 (people count, three totals, effective and planned columns) and T05 (stand-by page) aligned with the mockups, with tests. Visual check in the browser still to do (needs a login).
+
 ## Phase 7: Production
 - [ ] `.env` on the main computer: DEBUG off, ALLOWED_HOSTS set.
 - [ ] `make prod-up` on the main computer.

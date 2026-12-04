@@ -40,12 +40,13 @@ def _criar(client, viagem, dados):
     return client.post(reverse("despesas:criar", args=[viagem.pk]), dados)
 
 
-def test_form_asks_for_brl_by_default_and_has_no_situation_or_iof_fields(logado, viagem):
+def test_form_asks_for_brl_by_default_and_has_situation_but_no_iof_fields(logado, viagem):
     html = logado.get(reverse("despesas:criar", args=[viagem.pk])).content.decode()
 
     assert 'value="BRL"' in html
     assert "Novo gasto" in html
-    for campo in ("situacao", "cancelavel", "IOF"):
+    assert 'name="situacao"' in html
+    for campo in ("cancelavel", "IOF"):
         assert campo not in html
 
 

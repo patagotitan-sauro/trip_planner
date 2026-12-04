@@ -7,11 +7,16 @@ from django.db.models import Q
 from apps.saldos.models import Saldo
 from apps.viagens.forms import CamposInvalidosMixin
 from apps.viagens.models import Viagem
-from servicos.despesas import calcular_despesa, moeda_estrangeira, validar_forma_de_pagamento
+from servicos.despesas import (
+    PLANEJADO,
+    calcular_despesa,
+    moeda_estrangeira,
+    validar_forma_de_pagamento,
+)
 from servicos.moeda import MOEDA_CASA
-from servicos.saldos import calcular_despesa_com_saldo, registrar_uso
+from servicos.saldos import cabe_na_reserva, calcular_despesa_com_saldo, registrar_uso
 
-from .models import Despesa, MovimentoSaldo, moeda_iso
+from .models import Despesa, MovimentoSaldo, SituacaoDespesa, moeda_iso
 
 
 class MoedaField(forms.CharField):
@@ -72,6 +77,7 @@ class DespesaForm(CamposInvalidosMixin, forms.ModelForm):
             "categoria",
             "atividade",
             "data",
+            "situacao",
             "moeda",
             "valor_original",
             "cotacao",
@@ -83,6 +89,7 @@ class DespesaForm(CamposInvalidosMixin, forms.ModelForm):
             "atividade": "Atividade do roteiro (opcional)",
             "data": "Data (opcional)",
             "forma_pagamento": "Forma de pagamento",
+            "situacao": "Situação",
         }
         widgets = {
             "data": forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d"),
@@ -92,6 +99,9 @@ class DespesaForm(CamposInvalidosMixin, forms.ModelForm):
         super().__init__(*args, **kwargs)
         self.viagem = viagem
         self.instance.viagem = viagem
+        # RN-26: without a choice, an expense is effective (already paid).
+        self.fields["situacao"].required = False
+        self.fields["situacao"].initial = SituacaoDespesa.EFETIVO
         self.fields["atividade"].queryset = viagem.atividades.all()
         self.fields["atividade"].required = False
         self._configurar_saldo(viagem)
@@ -109,14 +119,29 @@ class DespesaForm(CamposInvalidosMixin, forms.ModelForm):
         if self.instance.pk and self.instance.saldo_id:
             campo.initial = self.instance.saldo_id
 
+    def _situacao(self) -> str:
+        return self.cleaned_data.get("situacao") or SituacaoDespesa.EFETIVO
+
+    def _reservado_pelos_outros(self, saldo: Saldo) -> Decimal:
+        """RN-28: what other planned expenses reserve, in the balance's own currency."""
+        outros = saldo.despesas.filter(situacao=PLANEJADO)
+        if self.instance.pk:
+            outros = outros.exclude(pk=self.instance.pk)
+        return sum((d.valor_original for d in outros), Decimal(0))
+
     def _calcular_com_saldo(self, saldo: Saldo, moeda: str, valor: Decimal):
+        situacao = self._situacao()
         if saldo.encerrado:
             self.add_error("saldo", "Esse saldo já foi encerrado.")
         elif saldo.moeda != moeda:
             self.add_error(
                 "saldo", f"Esse saldo é em {saldo.moeda}; a despesa precisa ser na mesma moeda."
             )
-        elif valor > saldo.valor_restante:
+        elif situacao == PLANEJADO and not cabe_na_reserva(
+            saldo.estado, self._reservado_pelos_outros(saldo), valor
+        ):
+            self.add_error("saldo", "O saldo disponível não cobre esse valor.")
+        elif situacao != PLANEJADO and valor > saldo.valor_restante:
             self.add_error("saldo", "O saldo disponível não cobre esse valor.")
         else:
             try:
@@ -161,7 +186,8 @@ class DespesaForm(CamposInvalidosMixin, forms.ModelForm):
         self.instance.saldo = saldo
         self.instance.movimento_saldo = MovimentoSaldo.USO if saldo else ""
         with transaction.atomic():
-            if saldo:
+            # RN-28: a planned expense only reserves; the balance drops when it is made effective.
+            if saldo and self._situacao() == SituacaoDespesa.EFETIVO:
                 novo, _ = registrar_uso(saldo.estado, self.cleaned_data["valor_original"])
                 saldo.valor_restante, saldo.custo_restante = (
                     novo.valor_restante,

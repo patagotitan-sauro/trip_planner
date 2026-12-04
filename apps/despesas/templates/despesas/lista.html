@@ -23,6 +23,7 @@
           <th>Descrição</th>
           <th>Categoria</th>
           <th>Valor original</th>
+          <th>Situação</th>
           <th>Pagamento</th>
           <th>Valor em R$</th>
           <th></th>
@@ -41,9 +42,16 @@
             {{ despesa.valor_original|floatformat:"2g" }} {{ despesa.moeda }}
             {% if despesa.moeda != "BRL" %}<br><small>cotação {{ despesa.cotacao|floatformat:"4" }}</small>{% endif %}
           </td>
+          <td>{{ despesa.get_situacao_display }}</td>
           <td>{{ despesa.get_forma_pagamento_display }}</td>
           <td>{{ despesa.valor_brl|floatformat:"2g" }}</td>
           <td>
+            {% if despesa.situacao == "planejado" %}
+              <form method="post" action="{% url 'despesas:efetivar' viagem.pk despesa.pk %}">
+                {% csrf_token %}
+                <button type="submit" class="compacto outline">Efetivar</button>
+              </form>
+            {% endif %}
             {% if not despesa.travada_por_saldo %}
               <a href="{% url 'despesas:editar' viagem.pk despesa.pk %}">Editar</a>
               <a href="{% url 'despesas:excluir' viagem.pk despesa.pk %}">Excluir</a>

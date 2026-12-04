@@ -20,6 +20,7 @@
 {% if grupos.planejamento %}
   <section>
     <h2>Em planejamento</h2>
+    <p><small>Total previsto: <strong>R$ {{ total_em_planejamento|floatformat:"2g" }}</strong></small></p>
     {% include "viagens/_tabela.html" with viagens=grupos.planejamento com_edicao=True %}
   </section>
 {% endif %}

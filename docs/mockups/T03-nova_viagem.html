@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>T03 · Nova viagem (mockup)</title>
+  <link rel="stylesheet" href="../../static/css/pico.min.css">
+  <link rel="stylesheet" href="../../static/css/app.css">
+</head>
+<body>
+  <!-- Mockup ilustrativo com dados de exemplo. A regra da tela está em docs/telas-do-app.md. -->
+  <main class="container">
+    <header>
+      <hgroup>
+        <h2>Nova viagem</h2>
+      </hgroup>
+      <a href="#" role="button" class="outline secondary">Cancelar</a>
+    </header>
+
+    <form>
+      <label>
+        Nome
+        <input type="text" name="name" placeholder="Ex.: Lisboa e Porto" value="Lisboa e Porto">
+      </label>
+
+      <div class="grid">
+        <label>
+          País
+          <select name="country">
+            <option selected>Portugal</option>
+            <option>Brasil</option>
+            <option>Argentina</option>
+          </select>
+        </label>
+
+        <label>
+          Cidade
+          <input type="text" name="city" placeholder="Ex.: Lisboa" value="Lisboa">
+        </label>
+      </div>
+
+      <label>
+        Tipo
+        <input type="text" value="Internacional" disabled>
+        <small>Definido pelo país. Brasil gera viagem nacional; qualquer outro país gera viagem internacional.</small>
+      </label>
+
+      <label>
+        Moeda base
+        <select name="currency">
+          <option selected>EUR · Euro</option>
+          <option>USD · Dólar americano</option>
+          <option>ARS · Peso argentino</option>
+        </select>
+      </label>
+
+      <div class="grid">
+        <label>
+          Data de início
+          <input type="date" name="start_date">
+        </label>
+
+        <label>
+          Data de fim
+          <input type="date" name="end_date">
+        </label>
+      </div>
+
+      <label>
+        Número de pessoas
+        <input type="number" name="people" min="1" value="2">
+      </label>
+
+      <div role="group">
+        <button type="submit">Salvar</button>
+        <a href="#" role="button" class="outline secondary">Cancelar</a>
+      </div>
+    </form>
+  </main>
+</body>
+</html>

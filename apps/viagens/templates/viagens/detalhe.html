@@ -6,7 +6,7 @@
 <hgroup>
   <h1>{{ viagem.nome }}</h1>
   <p>
-    {{ viagem.get_estado_display }} |
+    {{ viagem.get_estado_display }} | {{ viagem.numero_de_pessoas }} pessoa{{ viagem.numero_de_pessoas|pluralize }} |
     {% if viagem.data_inicio and viagem.data_fim %}
       {{ viagem.data_inicio|date:"d/m/Y" }} a {{ viagem.data_fim|date:"d/m/Y" }}
     {% else %}
@@ -122,6 +122,40 @@
 
 <section>
   <h2>Gastos</h2>
+  <div class="grid">
+    <article>
+      <small>Total da viagem</small>
+      <h3>R$ {{ total_da_viagem|floatformat:"2g" }}</h3>
+    </article>
+    <article>
+      <small>Efetivos</small>
+      <h3>R$ {{ total_efetivo|floatformat:"2g" }}</h3>
+    </article>
+    <article>
+      <small>Planejados</small>
+      <h3>R$ {{ total_planejado|floatformat:"2g" }}</h3>
+    </article>
+  </div>
+
+  <div class="grid">
+    <article>
+      <header><strong>Planejados</strong> <small>{{ despesas_planejadas|length }} itens</small></header>
+      {% for despesa in despesas_planejadas %}
+        <p>{{ despesa.descricao }} <span style="float: right">R$ {{ despesa.valor_brl|floatformat:"2g" }}</span></p>
+      {% empty %}
+        <p><small>Nenhum gasto planejado ainda.</small></p>
+      {% endfor %}
+    </article>
+    <article>
+      <header><strong>Efetivos</strong> <small>{{ despesas_efetivas|length }} itens</small></header>
+      {% for despesa in despesas_efetivas %}
+        <p>{{ despesa.descricao }} <span style="float: right">R$ {{ despesa.valor_brl|floatformat:"2g" }}</span></p>
+      {% empty %}
+        <p><small>Nenhum gasto efetivo ainda.</small></p>
+      {% endfor %}
+    </article>
+  </div>
+
   <div role="group">
     <a href="{% url 'despesas:lista' viagem.pk %}" role="button">Ver gastos</a>
     <a href="{% url 'despesas:criar' viagem.pk %}" role="button" class="outline">Novo gasto</a>

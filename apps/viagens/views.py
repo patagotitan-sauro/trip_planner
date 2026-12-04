@@ -1,3 +1,5 @@
+from decimal import Decimal
+
 from django.contrib import messages
 from django.db import transaction
 from django.http import HttpRequest, HttpResponse
@@ -7,7 +9,8 @@ from django.views.decorators.http import require_POST
 from apps.planejamento.totais import total_gasto
 from apps.saldos.encerramento import encerrar_saldos, saldos_a_encerrar
 from servicos.classificacao import classificar_viagem
-from servicos.planejamento import totais_por_ano
+from servicos.despesas import EFETIVO, PLANEJADO
+from servicos.planejamento import totais_por_ano, total_por_situacao
 from servicos.viagens import (
     CONCLUIDA,
     PLANEJAMENTO,
@@ -15,6 +18,7 @@ from servicos.viagens import (
     agrupar_roteiro,
     agrupar_viagens,
     estados_de_destino,
+    motivo_de_bloqueio_da_conclusao,
     nova_posicao_da_atividade,
     pode_excluir_viagem,
 )
@@ -70,8 +74,10 @@ def inicio(request: HttpRequest) -> HttpResponse:
         for ano, viagens_do_ano in grupos.concluidas_por_ano.items()
     ]
 
+    total_em_planejamento = sum((v.total for v in grupos.planejamento), Decimal(0))
     contexto = {
         "grupos": grupos,
+        "total_em_planejamento": total_em_planejamento,
         "concluidas": concluidas,
         "total": len(viagens),
         "tipo": tipo,
@@ -120,9 +126,16 @@ def detalhe(request: HttpRequest, pk: int) -> HttpResponse:
         messages.success(request, "Destino adicionado.")
         return redirect("viagens:detalhe", pk=viagem.pk)
     viagem.tipo = _tipo_da_viagem(viagem)
+    despesas = list(viagem.despesas.all())
+    por_situacao = total_por_situacao(despesas)
     contexto = {
         "viagem": viagem,
         "form": form,
+        "total_da_viagem": total_gasto(viagem),
+        "total_efetivo": por_situacao[EFETIVO],
+        "total_planejado": por_situacao[PLANEJADO],
+        "despesas_efetivas": [d for d in despesas if d.situacao == EFETIVO],
+        "despesas_planejadas": [d for d in despesas if d.situacao == PLANEJADO],
         "roteiro": agrupar_roteiro(list(viagem.atividades.all()), viagem.estado),
         "pode_excluir": pode_excluir_viagem(viagem.estado),
         "acoes": [
@@ -180,6 +193,15 @@ def mudar_estado(request: HttpRequest, pk: int, para: str) -> HttpResponse:
     if para not in estados_de_destino(viagem.estado):
         messages.error(request, "Essa mudança de situação não é permitida.")
         return redirect("viagens:detalhe", pk=pk)
+
+    # RN-27: the block is checked here too, so a direct POST cannot skip the screen.
+    if para == CONCLUIDA:
+        bloqueio = motivo_de_bloqueio_da_conclusao(
+            viagem.despesas.filter(situacao=PLANEJADO).count()
+        )
+        if bloqueio:
+            messages.error(request, bloqueio)
+            return redirect("viagens:detalhe", pk=pk)
 
     # Leaving stand-by needs the dates back (RN-03).
     pede_datas = viagem.estado == STAND_BY

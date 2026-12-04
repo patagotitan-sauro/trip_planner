@@ -181,3 +181,66 @@ def test_expense_list_counts_what_was_paid_with_balance(logado, viagem, categori
     resposta = logado.get(reverse("despesas:lista", args=[viagem.pk]))
 
     assert resposta.context["total"] == Decimal("101.10")
+
+
+def _planejado(logado, viagem, categoria, saldo, valor="40,00"):
+    dados = _dados(categoria, saldo, situacao="planejado", valor_original=valor)
+    return _criar(logado, viagem, dados)
+
+
+def test_planned_expense_paid_with_balance_reserves_without_spending_it(
+    logado, viagem, categoria, saldo
+):
+    _planejado(logado, viagem, categoria, saldo)
+
+    despesa = Despesa.objects.get()
+    assert despesa.situacao == "planejado"
+    saldo.refresh_from_db()
+    assert saldo.valor_restante == Decimal("100.00")
+    assert saldo.custo_restante == Decimal("505.50")
+
+
+def test_making_a_planned_expense_effective_spends_the_balance(logado, viagem, categoria, saldo):
+    _planejado(logado, viagem, categoria, saldo)
+    despesa = Despesa.objects.get()
+
+    _editar(logado, despesa, _dados(categoria, saldo, situacao="efetivo", valor_original="40,00"))
+
+    saldo.refresh_from_db()
+    assert saldo.valor_restante == Decimal("60.00")
+
+
+def test_planned_expense_that_does_not_fit_beside_another_reserve_is_refused(
+    logado, viagem, categoria, saldo
+):
+    _planejado(logado, viagem, categoria, saldo, valor="70,00")
+
+    resposta = _planejado(logado, viagem, categoria, saldo, valor="40,00")
+
+    assert resposta.status_code == 200
+    assert Despesa.objects.count() == 1
+
+
+def test_correcting_a_planned_expense_checks_the_others_reserve(logado, viagem, categoria, saldo):
+    _planejado(logado, viagem, categoria, saldo, valor="30,00")
+    _planejado(logado, viagem, categoria, saldo, valor="40,00")
+    alvo = Despesa.objects.get(valor_original=Decimal("40.00"))
+
+    # 30 is reserved by the other one, so only 70 fits; 80 must be refused.
+    resposta = _editar(
+        logado, alvo, _dados(categoria, saldo, situacao="planejado", valor_original="80,00")
+    )
+
+    assert resposta.status_code == 200
+    alvo.refresh_from_db()
+    assert alvo.valor_original == Decimal("40.00")
+
+
+def test_reserve_is_checked_in_the_balance_currency_not_in_reais(logado, viagem, categoria, saldo):
+    # A dollar balance: a reserve of 40 USD is worth about 200 BRL, but must count as 40.
+    _planejado(logado, viagem, categoria, saldo, valor="40,00")
+
+    resposta = _planejado(logado, viagem, categoria, saldo, valor="60,00")
+
+    assert resposta.status_code == 302
+    assert Despesa.objects.count() == 2

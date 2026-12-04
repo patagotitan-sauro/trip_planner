@@ -16,10 +16,15 @@ class Viagem(models.Model):
     )
     data_inicio = models.DateField(null=True, blank=True)
     data_fim = models.DateField(null=True, blank=True)
+    numero_de_pessoas = models.PositiveSmallIntegerField(default=2)
 
     class Meta:
         ordering = ["data_fim", "nome"]
         constraints = [
+            models.CheckConstraint(
+                condition=Q(numero_de_pessoas__gte=1) & Q(numero_de_pessoas__lte=4),
+                name="viagem_numero_de_pessoas_de_1_a_4",
+            ),
             models.CheckConstraint(
                 condition=Q(estado=EstadoViagem.STAND_BY)
                 | Q(data_inicio__isnull=False, data_fim__isnull=False),
