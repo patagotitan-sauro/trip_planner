@@ -38,7 +38,7 @@ INSERT INTO trips_trip VALUES
     (1, 'Cape Town (South Africa)', '2020-01-01', '2020-01-10', 2, 0),
     (2, 'Japão', '2099-01-01', '2099-01-10', 1, 1),
     (3, 'Manaus (Rio Negro)', '2099-02-01', '2099-02-10', 1, 0);
-INSERT INTO expenses_category VALUES (1, 'Hospedagem');
+INSERT INTO expenses_category VALUES (1, 'Câmbio');
 INSERT INTO expenses_expense VALUES
     (1, 1, 1, 'Airbnb', 340.00, 'actual', 3.4, 2),
     (2, 1, 1, 'Museu', 2900, 'planned', NULL, 2),
@@ -132,7 +132,7 @@ def test_unknown_destination_cancels_the_whole_import(banco_antigo: Path) -> Non
 
     assert not Viagem.objects.exists()
     # Categories added by migrations stay; only the imported one must be rolled back.
-    assert not Categoria.objects.filter(nome="Hospedagem").exists()
+    assert not Categoria.objects.filter(nome="Câmbio").exists()
 
 
 @pytest.mark.django_db
@@ -146,3 +146,17 @@ def test_missing_shared_rate_names_the_old_trip(banco_antigo: Path) -> None:
         importar(banco_antigo)
 
     assert not Viagem.objects.exists()
+
+
+@pytest.mark.django_db
+def test_category_that_is_a_default_is_reused_instead_of_duplicated(banco_antigo: Path) -> None:
+    con = sqlite3.connect(banco_antigo)
+    con.execute("UPDATE expenses_category SET name = 'Transporte' WHERE id = 1")
+    con.commit()
+    con.close()
+    padrao = Categoria.objects.get(nome="Transporte")
+
+    importar(banco_antigo)
+
+    assert Categoria.objects.filter(nome="Transporte").count() == 1
+    assert Despesa.objects.get(descricao="Airbnb").categoria == padrao

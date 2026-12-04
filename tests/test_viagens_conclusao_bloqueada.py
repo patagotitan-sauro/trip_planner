@@ -16,7 +16,7 @@ def _planejada_com_gasto_planejado():
     )
     Despesa.objects.create(
         viagem=viagem,
-        categoria=Categoria.objects.create(nome="Hospedagem"),
+        categoria=Categoria.objects.get_or_create(nome="Hospedagem")[0],
         descricao="Hotel",
         valor_original=Decimal("300.00"),
         moeda="BRL",

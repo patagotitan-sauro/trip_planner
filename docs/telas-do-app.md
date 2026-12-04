@@ -200,7 +200,7 @@ Título "Nova despesa" e o botão Cancelar, que volta para a T02 sem salvar.
 ### Campos
 
 - **Descrição:** texto livre, obrigatório, até 100 caracteres (ex.: "Jantar no Mercado").
-- **Categoria:** obrigatória. Lista das categorias cadastradas.
+- **Categoria:** obrigatória. Lista das categorias cadastradas. Categorias padrão: Transporte, Hospedagem, Alimentação, Passeios e Lazer, Compras, Taxas e Serviços e Outros, além de Seguro.
 - **Valor:** obrigatório, numérico, maior que zero. Na moeda escolhida abaixo.
 - **Moeda:** obrigatória. Na viagem nacional é fixa em BRL e o campo fica somente leitura.
 - **Cotação:** aparece somente na viagem internacional quando a moeda da despesa é diferente da moeda base. Obrigatória nesse caso.
