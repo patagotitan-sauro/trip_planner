@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>T04 · Nova despesa (mockup)</title>
+  <link rel="stylesheet" href="../../static/css/pico.min.css">
+  <link rel="stylesheet" href="../../static/css/app.css">
+</head>
+<body>
+  <!-- Mockup ilustrativo com dados de exemplo. A regra da tela está em docs/telas-do-app.md. -->
+  <main class="container">
+    <header>
+      <hgroup>
+        <h2>Nova despesa</h2>
+      </hgroup>
+      <a href="#" role="button" class="outline secondary">Cancelar</a>
+    </header>
+
+    <form>
+      <label>
+        Descrição
+        <input type="text" name="description" placeholder="Ex.: Jantar no Mercado" value="Jantar no Mercado" maxlength="100">
+        <small>Até 100 caracteres.</small>
+      </label>
+
+      <label>
+        Categoria
+        <select name="category">
+          <option selected>Alimentação</option>
+          <option>Hospedagem</option>
+          <option>Transporte</option>
+          <option>Passeios</option>
+        </select>
+      </label>
+
+      <div class="grid">
+        <label>
+          Valor
+          <input type="number" name="amount" min="0.01" step="0.01" value="45.00">
+        </label>
+
+        <label>
+          Moeda
+          <select name="currency">
+            <option selected>EUR · Euro</option>
+            <option>USD · Dólar americano</option>
+            <option>BRL · Real</option>
+          </select>
+        </label>
+      </div>
+
+      <label>
+        Cotação
+        <input type="number" name="rate" min="0" step="0.00000001" value="6.20">
+        <small>Aparece somente em viagem internacional, quando a moeda é diferente da moeda base.</small>
+      </label>
+
+      <label>
+        Valor em BRL
+        <input type="text" value="R$ 279,00" disabled>
+        <small>Calculado a partir de Valor e Cotação.</small>
+      </label>
+
+      <fieldset>
+        <legend>Situação</legend>
+        <label>
+          <input type="radio" name="status" value="realizada" checked>
+          Realizada
+        </label>
+        <label>
+          <input type="radio" name="status" value="planejada">
+          Planejada
+        </label>
+      </fieldset>
+
+      <div class="grid">
+        <label>
+          Data
+          <input type="date" name="date" value="2027-03-13">
+        </label>
+
+        <label>
+          Forma de pagamento
+          <select name="payment_method">
+            <option selected>Cartão de crédito</option>
+            <option>Cartão de débito</option>
+            <option>Dinheiro</option>
+            <option>Pix</option>
+          </select>
+        </label>
+      </div>
+
+      <label>
+        Saldo
+        <select name="balance">
+          <option selected>Nenhum</option>
+          <option>Conta Nubank</option>
+          <option>Cartão Itaú</option>
+        </select>
+      </label>
+
+      <div role="group">
+        <button type="submit">Salvar</button>
+        <a href="#" role="button" class="outline secondary">Cancelar</a>
+      </div>
+    </form>
+  </main>
+</body>
+</html>

@@ -20,7 +20,10 @@ class GruposDeViagens[T]:
 
 
 def agrupar_viagens[T: ComEstadoEFim](viagens: list[T]) -> GruposDeViagens[T]:
-    """RN-18, RN-23: completed trips grouped by end-date year, newest year first."""
+    """RN-18, RN-23: completed trips grouped by end-date year, newest year first.
+
+    Inside planning and inside each year, the trip that ends last comes first.
+    """
     grupos: GruposDeViagens[T] = GruposDeViagens()
     por_ano: dict[int, list[T]] = {}
     for viagem in viagens:
@@ -34,8 +37,15 @@ def agrupar_viagens[T: ComEstadoEFim](viagens: list[T]) -> GruposDeViagens[T]:
             por_ano.setdefault(viagem.data_fim.year, []).append(viagem)
         else:
             raise ValueError(f"Estado de viagem desconhecido: {viagem.estado}")
-    grupos.concluidas_por_ano = dict(sorted(por_ano.items(), reverse=True))
+    grupos.planejamento = _mais_recentes_primeiro(grupos.planejamento)
+    grupos.concluidas_por_ano = {
+        ano: _mais_recentes_primeiro(por_ano[ano]) for ano in sorted(por_ano, reverse=True)
+    }
     return grupos
+
+
+def _mais_recentes_primeiro[T: ComEstadoEFim](viagens: list[T]) -> list[T]:
+    return sorted(viagens, key=lambda viagem: viagem.data_fim or date.min, reverse=True)
 
 
 def validar_datas_da_viagem(
@@ -51,6 +61,27 @@ def validar_datas_da_viagem(
     if data_inicio and data_fim and data_fim < data_inicio:
         erros["data_fim"] = "A data de fim não pode ser anterior à data de início."
     return erros
+
+
+NUMERO_DE_PESSOAS_MINIMO = 1
+NUMERO_DE_PESSOAS_MAXIMO = 4
+NUMERO_DE_PESSOAS_PADRAO = 2
+
+
+def validar_numero_de_pessoas(numero: int | None) -> str | None:
+    """RN-29: one to four people, two by default."""
+    if numero is None:
+        return "Informe o número de pessoas."
+    if not NUMERO_DE_PESSOAS_MINIMO <= numero <= NUMERO_DE_PESSOAS_MAXIMO:
+        return "Informe de 1 a 4 pessoas."
+    return None
+
+
+def motivo_de_bloqueio_da_conclusao(gastos_planejados: int) -> str | None:
+    """RN-27: a trip cannot be completed while it has planned expenses."""
+    if gastos_planejados:
+        return "Efetive ou exclua os gastos planejados antes de concluir a viagem."
+    return None
 
 
 def pode_excluir_viagem(estado: str) -> bool:

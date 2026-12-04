@@ -1,12 +1,14 @@
-from decimal import Decimal
-
 from django import forms
 from django.db import transaction
 
 from servicos.viagens import (
+    NUMERO_DE_PESSOAS_MAXIMO,
+    NUMERO_DE_PESSOAS_MINIMO,
+    NUMERO_DE_PESSOAS_PADRAO,
     PLANEJAMENTO,
     STAND_BY,
     validar_datas_da_viagem,
+    validar_numero_de_pessoas,
     validar_posicao_da_atividade,
 )
 
@@ -28,42 +30,6 @@ class CamposInvalidosMixin:
         for nome in self.errors:
             if nome in self.fields:
                 self.fields[nome].widget.attrs["aria-invalid"] = "true"
-
-
-class PercentualField(forms.DecimalField):
-    """Shows and reads a percentage (3,5) while the value is kept as a fraction (0.035)."""
-
-    def prepare_value(self, value):
-        if isinstance(value, Decimal):
-            return (value * 100).quantize(Decimal("0.01"))
-        return value
-
-    def to_python(self, value):
-        valor = super().to_python(value)
-        return None if valor is None else valor / 100
-
-
-def _campo_percentual(rotulo: str, campo: str) -> PercentualField:
-    mensagem = "Informe um percentual entre 0 e 100, com até duas casas decimais."
-    return PercentualField(
-        label=rotulo,
-        initial=Viagem._meta.get_field(campo).get_default(),
-        required=False,
-        min_value=0,
-        max_value=1,
-        max_digits=5,
-        decimal_places=4,
-        localize=True,
-        widget=forms.TextInput(attrs={"inputmode": "decimal"}),
-        error_messages={
-            "invalid": mensagem,
-            "min_value": mensagem,
-            "max_value": mensagem,
-            "max_digits": mensagem,
-            "max_whole_digits": mensagem,
-            "max_decimal_places": mensagem,
-        },
-    )
 
 
 class DestinoForm(CamposInvalidosMixin, forms.ModelForm):
@@ -88,36 +54,20 @@ class ViagemForm(CamposInvalidosMixin, forms.ModelForm):
         max_length=100,
         error_messages={"required": "Informe a cidade."},
     )
-    orcamento = forms.DecimalField(
-        label="Orçamento (R$)",
-        required=False,
-        min_value=0,
-        max_digits=14,
-        decimal_places=2,
-        localize=True,
-        widget=forms.TextInput(attrs={"inputmode": "decimal"}),
-        error_messages={"min_value": "O orçamento não pode ser negativo."},
-    )
-    # A blank rate keeps the current one (the default when creating); see RN-12.
-    aliquota_iof_credito = _campo_percentual("IOF no cartão de crédito (%)", "aliquota_iof_credito")
-    aliquota_iof_pre_pago_dinheiro = _campo_percentual(
-        "IOF no cartão pré-pago e dinheiro (%)", "aliquota_iof_pre_pago_dinheiro"
-    )
 
     class Meta:
         model = Viagem
         fields = [
             "nome",
             "estado",
+            "numero_de_pessoas",
             "data_inicio",
             "data_fim",
-            "orcamento",
-            "aliquota_iof_credito",
-            "aliquota_iof_pre_pago_dinheiro",
         ]
         labels = {
             "nome": "Nome",
             "estado": "Situação",
+            "numero_de_pessoas": "Número de pessoas",
             "data_inicio": "Data de início",
             "data_fim": "Data de fim",
         }
@@ -126,27 +76,23 @@ class ViagemForm(CamposInvalidosMixin, forms.ModelForm):
             "data_fim": forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d"),
         }
 
+    numero_de_pessoas = forms.TypedChoiceField(
+        label="Número de pessoas",
+        choices=[
+            (n, str(n)) for n in range(NUMERO_DE_PESSOAS_MINIMO, NUMERO_DE_PESSOAS_MAXIMO + 1)
+        ],
+        coerce=int,
+    )
+
     field_order = [
         "nome",
         "estado",
+        "numero_de_pessoas",
         "pais",
         "cidade",
         "data_inicio",
         "data_fim",
-        "orcamento",
-        "aliquota_iof_credito",
-        "aliquota_iof_pre_pago_dinheiro",
     ]
-
-    def _manter_se_vazio(self, campo: str):
-        valor = self.cleaned_data.get(campo)
-        return getattr(self.instance, campo) if valor is None else valor
-
-    def clean_aliquota_iof_credito(self):
-        return self._manter_se_vazio("aliquota_iof_credito")
-
-    def clean_aliquota_iof_pre_pago_dinheiro(self):
-        return self._manter_se_vazio("aliquota_iof_pre_pago_dinheiro")
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -155,6 +101,8 @@ class ViagemForm(CamposInvalidosMixin, forms.ModelForm):
         if self.instance.pk:
             del self.fields["estado"], self.fields["pais"], self.fields["cidade"]
         else:
+            # RN-29: a new trip starts with two people.
+            self.fields["numero_de_pessoas"].initial = NUMERO_DE_PESSOAS_PADRAO
             self.fields["estado"].choices = ESTADOS_NA_CRIACAO
             self.fields["estado"].initial = PLANEJAMENTO
 
@@ -173,6 +121,9 @@ class ViagemForm(CamposInvalidosMixin, forms.ModelForm):
         dados = super().clean()
         estado = self.instance.estado if self.instance.pk else dados.get("estado", STAND_BY)
         erros = validar_datas_da_viagem(estado, dados.get("data_inicio"), dados.get("data_fim"))
+        mensagem_de_pessoas = validar_numero_de_pessoas(dados.get("numero_de_pessoas"))
+        if mensagem_de_pessoas:
+            erros["numero_de_pessoas"] = mensagem_de_pessoas
         for campo, mensagem in erros.items():
             self.add_error(campo, mensagem)
         return dados
