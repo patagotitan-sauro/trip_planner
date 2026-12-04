@@ -16,7 +16,7 @@ def viagem() -> Viagem:
 
 @pytest.fixture
 def categoria() -> Categoria:
-    return Categoria.objects.create(nome="Passeios")
+    return Categoria.objects.get_or_create(nome="Passeios")[0]
 
 
 def criar_saldo(viagem: Viagem, **campos: object) -> Saldo:

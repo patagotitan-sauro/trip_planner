@@ -37,7 +37,7 @@ def test_confirmation_page_counts_what_will_be_deleted(logado):
     atividade = AtividadeRoteiro.objects.create(
         viagem=viagem, data=date(2027, 1, 2), atividade="Praia"
     )
-    categoria = Categoria.objects.create(nome="Hospedagem")
+    categoria = Categoria.objects.get_or_create(nome="Hospedagem")[0]
     Despesa.objects.create(
         viagem=viagem,
         atividade=atividade,
@@ -56,7 +56,7 @@ def test_confirmation_page_counts_what_will_be_deleted(logado):
 def test_confirming_deletes_the_trip_and_its_related_data(logado):
     viagem = _viagem()
     Destino.objects.create(viagem=viagem, pais="BR", cidade="Natal")
-    categoria = Categoria.objects.create(nome="Hospedagem")
+    categoria = Categoria.objects.get_or_create(nome="Hospedagem")[0]
     Despesa.objects.create(
         viagem=viagem,
         categoria=categoria,

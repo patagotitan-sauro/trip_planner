@@ -15,7 +15,7 @@ def viagem(db):
 
 @pytest.fixture
 def categoria(db):
-    return Categoria.objects.create(nome="Passeios")
+    return Categoria.objects.get_or_create(nome="Passeios")[0]
 
 
 @pytest.fixture

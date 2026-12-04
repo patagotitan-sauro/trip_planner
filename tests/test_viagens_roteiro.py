@@ -244,7 +244,7 @@ def test_removing_an_activity_keeps_its_linked_expense(logado):
     despesa = Despesa.objects.create(
         viagem=viagem,
         atividade=atividade,
-        categoria=Categoria.objects.create(nome="Passeios"),
+        categoria=Categoria.objects.get_or_create(nome="Passeios")[0],
         descricao="Ingresso",
         valor_original=Decimal("50.00"),
         moeda="BRL",

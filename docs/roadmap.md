@@ -97,6 +97,7 @@ Done at the owner's request, before Phase 7; it extends the expense scope (RN-26
 - [x] Change or delete a balance purchase or load (RN-21): from the expense list; amount, rate and date can change (type and currency cannot, and the IOF rate stays as recorded); allowed only while the balance is open and nothing was spent from it, and not below what planned costs reserve. Deleting the only purchase removes the balance.
 - [x] Unallocated balance as a realized cost (RN-14): a purchase or load is a realized cost titled "Compra de moeda estrangeira não alocada"; a use or a planned reservation takes its BRL value out of that line, so the total (realized plus planned) counts each amount once. The expense list shows the unallocated amount. Existing purchase rows were renamed by migration `0008` (data only).
 - [ ] Delete expenses and other posted data, in the screens that create them (RN-21): still open for balance uses and closings.
+- [x] Default expense categories (done out of sequence at the owner's request): migration `despesas/0012` seeds Transporte, Hospedagem, Alimentação, Passeios e Lazer, Compras, Taxas e Serviços e Outros (Seguro stays); the old "Passeios" is renamed to "Passeios e Lazer" only when that avoids a duplicate. The one-time import reuses an existing default instead of creating a duplicate.
 
 ## Out of scope for the first version (spec section 1)
 Expense splitting, reservation checklists, charts and reports, per-category budgets, bank spread.

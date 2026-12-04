@@ -87,7 +87,11 @@ def _importar_viagens(conexao: sqlite3.Connection, hoje: date) -> dict[int, Viag
 
 def _importar_categorias(conexao: sqlite3.Connection) -> dict[int, Categoria]:
     linhas = conexao.execute("SELECT id, name FROM expenses_category ORDER BY id").fetchall()
-    return {id_antigo: Categoria.objects.create(nome=nome) for id_antigo, nome in linhas}
+    categorias: dict[int, Categoria] = {}
+    for id_antigo, nome in linhas:
+        # Reuse a default category seeded by migration 0012 instead of failing on the unique name.
+        categorias[id_antigo], _ = Categoria.objects.get_or_create(nome=nome)
+    return categorias
 
 
 def _importar_despesas(
