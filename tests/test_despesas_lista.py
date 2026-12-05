@@ -5,7 +5,6 @@ import pytest
 from django.urls import reverse
 
 from apps.despesas.models import Categoria, Despesa
-from apps.saldos.models import Saldo
 from apps.viagens.models import AtividadeRoteiro, EstadoViagem, Viagem
 
 
@@ -43,10 +42,6 @@ def test_empty_list_says_there_is_nothing_yet(logado, viagem):
     assert "Nenhum gasto ainda." in html
 
 
-def test_list_links_to_the_balance_purchase(logado, viagem):
-    assert reverse("saldos:comprar", args=[viagem.pk]) in _html(logado, viagem)
-
-
 def test_list_shows_the_expenses_with_their_total(logado, viagem, categoria):
     _despesa(viagem, categoria, descricao="Hotel")
     _despesa(
@@ -72,29 +67,6 @@ def test_list_has_no_iof_and_no_planned_split(logado, viagem, categoria):
     assert "IOF" not in html
     assert "Custos planejados" not in html
     assert "Despesas realizadas" not in html
-
-
-def test_unallocated_purchase_is_noted_in_the_total(logado, viagem, categoria):
-    saldo = Saldo.objects.create(
-        viagem=viagem,
-        tipo="dinheiro",
-        moeda="USD",
-        valor_restante=Decimal("100"),
-        custo_restante=Decimal("500.00"),
-    )
-    _despesa(
-        viagem,
-        categoria,
-        moeda="USD",
-        valor_brl=Decimal("500.00"),
-        saldo=saldo,
-        movimento_saldo="compra",
-    )
-
-    html = _html(logado, viagem)
-
-    assert "Total: R$ 500,00" in html
-    assert "Inclui R$ 500,00 de compra de moeda estrangeira não alocada" in html
 
 
 def test_row_shows_original_amount_currency_rate_payment_and_category(logado, viagem, categoria):

@@ -44,14 +44,8 @@ def calcular_despesa(valor: Decimal, moeda: str, cotacao: Decimal | None) -> Res
     )
 
 
-def validar_forma_de_pagamento(
-    moeda: str, forma_pagamento: str, com_saldo: bool = False
-) -> str | None:
-    """RN-13, RN-14: returns an error message, or None when the combination is allowed."""
-    if com_saldo:
-        if forma_pagamento not in (CARTAO_PRE_PAGO, DINHEIRO):
-            return "Gasto pago com saldo usa cartão pré-pago ou dinheiro."
-        return None
+def validar_forma_de_pagamento(moeda: str, forma_pagamento: str) -> str | None:
+    """RN-13: returns an error message, or None when the combination is allowed."""
     if not moeda_estrangeira(moeda):
         return None
     if not forma_pagamento:
@@ -59,7 +53,7 @@ def validar_forma_de_pagamento(
     if forma_pagamento in (CARTAO_DEBITO, PIX):
         return "Cartão de débito e Pix só valem em reais."
     if forma_pagamento != CARTAO_CREDITO:
-        return "Gasto em moeda estrangeira só pode ser pago no cartão de crédito, ou com saldo."
+        return "Gasto em moeda estrangeira só pode ser pago no cartão de crédito."
     return None
 
 

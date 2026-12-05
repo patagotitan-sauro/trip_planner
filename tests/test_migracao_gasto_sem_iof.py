@@ -13,7 +13,7 @@ ANTES = [
 
 @pytest.fixture
 def migrar(transactional_db):
-    """Moves the schema back to the last migration with IOF and planned costs, then forward."""
+    """Moves the schema back to the last migration with IOF and balances, then forward."""
     executor = MigrationExecutor(connection)
     folhas = list(executor.loader.graph.leaf_nodes())
     executor.migrate(ANTES)
@@ -46,7 +46,7 @@ def _lancar(Despesa, viagem, categoria, saldo, movimento, situacao, valor, brl, 
     )
 
 
-def test_balances_are_rebuilt_without_iof_and_reservations_become_uses(migrar):
+def test_forward_migrations_drop_iof_and_balances_keeping_uses(migrar):
     antigo, avancar = migrar
     Viagem, Categoria = (
         antigo.get_model("viagens", "Viagem"),
@@ -62,7 +62,6 @@ def test_balances_are_rebuilt_without_iof_and_reservations_become_uses(migrar):
         valor_restante=Decimal("60"),
         custo_restante=Decimal("303.30"),
     )
-    # The use has a lower id than the purchase that covers it, as in real data.
     uso = _lancar(Despesa, viagem, categoria, aberto, "uso", "realizada", "20", "101.10")
     compra = _lancar(
         Despesa, viagem, categoria, aberto, "compra", "realizada", "100", "500", "5.50"
@@ -87,15 +86,13 @@ def test_balances_are_rebuilt_without_iof_and_reservations_become_uses(migrar):
 
     novo = avancar()
 
-    Despesa, Saldo = novo.get_model("despesas", "Despesa"), novo.get_model("saldos", "Saldo")
-    saldo = Saldo.objects.get(pk=aberto.pk)
-    assert (saldo.valor_restante, saldo.custo_restante) == (Decimal("60.00"), Decimal("300.00"))
-    assert Despesa.objects.get(pk=compra.pk).valor_brl == Decimal("500.00")
-    for lancamento in (uso, reserva):
-        assert Despesa.objects.get(pk=lancamento.pk).valor_brl == Decimal("100.00")
-        assert Despesa.objects.get(pk=lancamento.pk).movimento_saldo == "uso"
-    assert Despesa.objects.get(pk=sem_saldo.pk).valor_brl == Decimal("50.00")
+    Despesa = novo.get_model("despesas", "Despesa")
+    # The purchase (a conversion, not a cost) is gone; uses and closings stay as plain expenses.
+    assert not Despesa.objects.filter(pk=compra.pk).exists()
+    assert Despesa.objects.get(pk=uso.pk).valor_brl == Decimal("100.00")
+    # Migration 0009 turned the planned reservation into an effective use.
+    assert Despesa.objects.get(pk=reserva.pk).situacao == "efetivo"
     assert not Despesa.objects.filter(pk=reserva_encerrada.pk).exists()
-    fechado = Saldo.objects.get(pk=encerrado.pk)
-    assert (fechado.valor_restante, fechado.custo_restante) == (Decimal("0"), Decimal("0"))
     assert Despesa.objects.get(pk=sobra.pk).valor_brl == Decimal("250.00")
+    assert Despesa.objects.get(pk=sem_saldo.pk).valor_brl == Decimal("50.00")
+    assert "saldos_saldo" not in connection.introspection.table_names()

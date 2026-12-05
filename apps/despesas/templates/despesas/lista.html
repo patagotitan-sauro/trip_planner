@@ -10,7 +10,6 @@
 
 <p>
   <a href="{% url 'despesas:criar' viagem.pk %}" role="button" class="outline">Novo gasto</a>
-  <a href="{% url 'saldos:comprar' viagem.pk %}" role="button" class="outline">Comprar moeda ou carregar cartão</a>
   <a href="{% url 'viagens:detalhe' viagem.pk %}" role="button" class="secondary outline">Voltar à viagem</a>
 </p>
 
@@ -52,13 +51,8 @@
                 <button type="submit" class="compacto outline">Efetivar</button>
               </form>
             {% endif %}
-            {% if not despesa.travada_por_saldo %}
-              <a href="{% url 'despesas:editar' viagem.pk despesa.pk %}">Editar</a>
-              <a href="{% url 'despesas:excluir' viagem.pk despesa.pk %}">Excluir</a>
-            {% elif despesa.movimento_saldo == "compra" %}
-              <a href="{% url 'saldos:editar_compra' viagem.pk despesa.pk %}">Editar</a>
-              <a href="{% url 'saldos:excluir_compra' viagem.pk despesa.pk %}">Excluir</a>
-            {% endif %}
+            <a href="{% url 'despesas:editar' viagem.pk despesa.pk %}">Editar</a>
+            <a href="{% url 'despesas:excluir' viagem.pk despesa.pk %}">Excluir</a>
           </td>
         </tr>
         {% endfor %}
@@ -66,9 +60,6 @@
     </table>
   </div>
   <p><strong>Total: R$ {{ total|floatformat:"2g" }}</strong></p>
-  {% if nao_alocado %}
-    <p><small>Inclui R$ {{ nao_alocado|floatformat:"2g" }} de compra de moeda estrangeira não alocada (saldo ainda não usado).</small></p>
-  {% endif %}
 {% else %}
   <p>Nenhum gasto ainda.</p>
 {% endif %}

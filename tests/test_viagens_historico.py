@@ -5,7 +5,6 @@ import pytest
 from django.urls import reverse
 
 from apps.despesas.models import Categoria, Despesa
-from apps.saldos.models import Saldo
 from apps.viagens.models import Destino, EstadoViagem, Viagem
 
 
@@ -49,22 +48,6 @@ def test_completed_trip_shows_its_total(logado, categoria):
     _despesa(viagem, categoria, "50.50")
 
     assert "<td>R$ 150,50</td>" in _lista(logado)
-
-
-def test_total_counts_the_purchase_once_and_keeps_the_closing(logado, categoria):
-    viagem = _concluida("Buenos Aires", date(2025, 1, 10), pais="AR")
-    saldo = Saldo.objects.create(
-        viagem=viagem,
-        tipo="dinheiro",
-        moeda="ARS",
-        valor_restante=Decimal(0),
-        custo_restante=Decimal(0),
-        encerrado=True,
-    )
-    _despesa(viagem, categoria, "500.00", movimento_saldo="compra", saldo=saldo)
-    _despesa(viagem, categoria, "120.00", movimento_saldo="encerramento", saldo=saldo)
-
-    assert "<td>R$ 500,00</td>" in _lista(logado)
 
 
 def test_completed_trip_without_expenses_has_a_zero_total(logado):

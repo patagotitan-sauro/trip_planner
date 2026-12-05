@@ -1,5 +1,3 @@
-from decimal import Decimal
-
 from django.contrib import messages
 from django.db.models import F
 from django.http import HttpRequest, HttpResponse
@@ -10,17 +8,9 @@ from apps.planejamento.totais import total_gasto
 from apps.viagens.cotacao import pediu_sugestao, sugerir_no_formulario
 from apps.viagens.models import Viagem
 from servicos.despesas import EFETIVO, pode_efetivar
-from servicos.planejamento import nao_alocado_por_saldo
 
 from .forms import DespesaForm
 from .models import Despesa
-
-
-def _bloqueada_por_saldo(request: HttpRequest, despesa: Despesa) -> bool:
-    if not despesa.travada_por_saldo:
-        return False
-    messages.error(request, "Lançamentos ligados a um saldo ainda não podem ser alterados.")
-    return True
 
 
 def lista(request: HttpRequest, viagem_pk: int) -> HttpResponse:
@@ -34,7 +24,6 @@ def lista(request: HttpRequest, viagem_pk: int) -> HttpResponse:
         "viagem": viagem,
         "despesas": despesas,
         "total": total_gasto(viagem),
-        "nao_alocado": sum(nao_alocado_por_saldo(despesas).values(), Decimal(0)),
     }
     return render(request, "despesas/lista.html", contexto)
 
@@ -67,8 +56,6 @@ def editar(request: HttpRequest, viagem_pk: int, pk: int) -> HttpResponse:
     despesa = get_object_or_404(
         Despesa.objects.select_related("viagem"), pk=pk, viagem_id=viagem_pk
     )
-    if _bloqueada_por_saldo(request, despesa):
-        return redirect("despesas:lista", viagem_pk=viagem_pk)
     return _formulario(request, despesa.viagem, despesa, "Editar gasto")
 
 
@@ -89,8 +76,6 @@ def excluir(request: HttpRequest, viagem_pk: int, pk: int) -> HttpResponse:
     despesa = get_object_or_404(
         Despesa.objects.select_related("viagem"), pk=pk, viagem_id=viagem_pk
     )
-    if _bloqueada_por_saldo(request, despesa):
-        return redirect("despesas:lista", viagem_pk=viagem_pk)
     if request.method == "POST":
         despesa.delete()
         messages.success(request, "Gasto excluído.")
