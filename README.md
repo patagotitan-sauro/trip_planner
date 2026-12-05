@@ -80,7 +80,7 @@ Never run `docker compose down -v`: it deletes the database volume.
 ## Project structure
 
 ```
-apps/        Django apps: contas (login), viagens, despesas, saldos, planejamento
+apps/        Django apps: contas (login), viagens, despesas, planejamento
 config/      Django settings, URLs, WSGI/ASGI
 servicos/    Business rules (pure Python) and integrations/
 templates/   Base template

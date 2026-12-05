@@ -51,7 +51,8 @@ Done out of sequence at the owner's request; it supersedes the items below that 
 - [x] IOF rates per trip in the trip form (RN-12), as percentages; blank keeps the current rate. Schema added in its own commit.
 - Depends on: Phase 2. The rules can be written during Phase 2.
 
-## Phase 4: Balances (`saldos`)
+## Phase 4: Balances (`saldos`) — removed
+The balances feature was built and later removed at the owner's request (see the out-of-sequence section below). The items stay as history.
 - [x] Rules in `servicos/saldos.py`: average cost, purchase, use at average cost, available amount, closing category (RN-14, RN-17, RN-22). Balance payment accepted in `servicos/despesas.py`.
 - [x] Schema (confirmed): `Saldo` per trip, type and currency; `Despesa.saldo` and `movimento_saldo`; the two "Outros gastos..." categories. Accounting: the purchase or load is a realized cost titled "Compra de moeda estrangeira não alocada" until it is used or reserved, expenses paid with a balance count at the average cost, the leftover is posted at closing (RN-14).
 - [x] Register prepaid card and cash purchases (RF-13, RN-13): form, balances list on the trip page, IOF at the trip's rate.
@@ -84,6 +85,15 @@ Done at the owner's request, before Phase 7; it extends the expense scope (RN-26
 - [x] People count on the trip form; "Efetivar" action for planned expenses (RF-20).
 - [x] Screens T01 (planned total in the trip list), T02 (people count, three totals, effective and planned columns) and T05 (stand-by page) aligned with the mockups, with tests. Visual check in the browser still to do (needs a login).
 
+## Out of sequence: remove the balances feature
+Done at the owner's request, before Phase 7; it supersedes Phase 4 and the balance parts of RN-26/RN-28.
+- [x] Data (option B′): migration `despesas/0013` deletes the purchase/load rows (a conversion, not a cost) and the `Saldo` rows; the uses and closings stay as plain expenses, so every trip total is unchanged. A backup was taken first (`make backup`).
+- [x] Schema: `despesas/0014` drops `Despesa.saldo`, `Despesa.movimento_saldo` and the `despesa_saldo_e_movimento_juntos` constraint; `saldos/0002` deletes the `Saldo` model. `apps/saldos/` stays as a migration-only shell (no models, views, forms, service or templates) so the historical migrations that reference `saldos.Saldo` stay loadable.
+- [x] Services: `servicos/saldos.py` removed; `servicos/despesas.py` (`com_saldo`) and `servicos/planejamento.py` (`nao_alocado_por_saldo`, `ComMovimento`, the purchase exclusion) simplified; the trip total is now a plain sum of expenses.
+- [x] Screens: the balances block and links removed from the trip page, the state-change page, the expense form and the expense list; `encerrar_saldos` removed from the trip completion.
+- [x] Spec: RN-13, RN-14, RN-16, RN-17, RN-22 and RN-28 removed (numbers not reused); RF-13, RF-14 and RF-16 removed; the balance parts of RF-04, RF-08 and RF-20 dropped; the glossary drops "Saldo".
+- [x] Docs: `AGENTS.md`, `docs/project-files.md`, `docs/telas-do-app.md`, `README.md`.
+
 ## Phase 7: Production
 - [ ] `.env` on the main computer: DEBUG off, ALLOWED_HOSTS set.
 - [ ] `make prod-up` on the main computer.
@@ -98,13 +108,7 @@ Done at the owner's request, before Phase 7; it extends the expense scope (RN-26
 - [x] Unallocated balance as a realized cost (RN-14): a purchase or load is a realized cost titled "Compra de moeda estrangeira não alocada"; a use or a planned reservation takes its BRL value out of that line, so the total (realized plus planned) counts each amount once. The expense list shows the unallocated amount. Existing purchase rows were renamed by migration `0008` (data only).
 - [ ] Delete expenses and other posted data, in the screens that create them (RN-21): still open for balance uses and closings.
 - [x] Default expense categories (done out of sequence at the owner's request): migration `despesas/0012` seeds Transporte, Hospedagem, Alimentação, Passeios e Lazer, Compras, Taxas e Serviços e Outros (Seguro stays); the old "Passeios" is renamed to "Passeios e Lazer" only when that avoids a duplicate. The one-time import reuses an existing default instead of creating a duplicate.
-- [ ] **Remove the balances feature (asked for, implementation deferred by the owner).** Do it after the current work; plan and confirm before touching the schema. Scope already surveyed:
-  - Code: `apps/saldos/` in full (`models.py`, `forms.py`, `views.py`, `compras.py`, `encerramento.py`, `urls.py`, both templates, `migrations/0001`); `config/settings.py` (`"apps.saldos"`); `config/urls.py` (the `saldos` include); `servicos/saldos.py`; `servicos/planejamento.py` (`nao_alocado_por_saldo`, `ComMovimento`, the purchase exclusion in `total_da_viagem`); `servicos/despesas.py` (`com_saldo` in `validar_forma_de_pagamento`); `Despesa.saldo`, `Despesa.movimento_saldo`, `MovimentoSaldo`, `travada_por_saldo` and the `despesa_saldo_e_movimento_juntos` constraint; `apps/viagens/views.py` (`encerrar_saldos`, `saldos_a_encerrar` on completion) and its `detalhe.html` / `mudar_estado.html` sections; the balance block and links in `apps/despesas/` (form, list, `_bloqueada_por_saldo`, the unallocated note); the closing categories `Outros gastos de cartão pré-pago` / `Outros gastos com dinheiro`.
-  - Tests: delete `test_saldos_*`, `test_despesas_saldo.py`, `test_servicos_saldos.py`; trim balance cases from `test_servicos_planejamento.py`, `test_servicos_despesas.py`, `test_servicos_situacao.py`, `test_despesas_lista.py`, `test_viagens_historico.py`, `test_viagens_stand_by.py`; add a regression test that the trip total is a plain sum of expenses.
-  - Spec: RN-13, RN-14, RN-16, RN-17, RN-22 and RN-28 become obsolete (keep the numbers, do not reuse), RF-13, RF-14 and the balance parts of RF-04/RF-08/RF-16 are removed; section 1 and the glossary drop balances.
-  - Data: existing balance rows (the dev database has 2 balances and 5 movements). Decide with the owner: keep the purchases as plain expenses and the uses as plain expenses (loses the "not counted twice" rule), or drop them. Needs a backup first (`make backup`).
-  - Docs: `AGENTS.md` (sections 2, 11, 13), `docs/project-files.md`, `docs/telas-do-app.md`, `README.md`.
-  - Depends on: a confirmed plan with the owner (schema change) and a backup.
+- [x] Remove the balances feature (done out of sequence; see the section above).
 
 ## Out of scope for the first version (spec section 1)
 Expense splitting, reservation checklists, charts and reports, per-category budgets, bank spread.

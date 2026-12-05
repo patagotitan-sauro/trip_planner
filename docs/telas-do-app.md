@@ -208,11 +208,10 @@ Título "Nova despesa" e o botão Cancelar, que volta para a T02 sem salvar.
 - **Situação:** Realizada ou Planejada. *(a confirmar, ver pendências)*
 - **Data:** opcional. Em uma despesa planejada, pode ficar em branco.
 - **Forma de pagamento:** opcional, lista fechada (`FormaPagamento`).
-- **Saldo:** opcional. Lista dos saldos cadastrados para a viagem.
 
 ### Conteúdo
 
-Formulário em uma única coluna, na ordem: Descrição, Categoria, Valor e Moeda lado a lado, Cotação (quando aplicável), Valor em BRL, Situação, Data, Forma de pagamento e Saldo.
+Formulário em uma única coluna, na ordem: Descrição, Categoria, Valor e Moeda lado a lado, Cotação (quando aplicável), Valor em BRL, Situação, Data e Forma de pagamento.
 
 Campos Valor e Moeda ficam lado a lado em telas largas e empilhados em telas estreitas.
 
@@ -253,5 +252,4 @@ Campos Valor e Moeda ficam lado a lado em telas largas e empilhados em telas est
 - Definir se Valor em BRL é calculado na tela ou se o usuário pode digitá-lo.
 - Definir se a cotação é digitada pelo usuário ou buscada automaticamente.
 - Definir se a moeda da despesa pode ser diferente da moeda base em viagem nacional.
-- Definir se o campo Saldo deve aparecer só quando houver saldos cadastrados.
 - Definir se a despesa pode ser salva sem Data quando estiver como Realizada.

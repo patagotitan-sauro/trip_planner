@@ -52,15 +52,14 @@ Short and basic. Grouped by purpose. Keep it updated when a file is added or rem
 | `static/css/pico.min.css` | Pico CSS 2.1.1 (MIT, license beside it), vendored so the UI works offline. Replace the file to upgrade. |
 | `static/css/app.css` | Small project styles on top of Pico (for example the red `perigo` button for destructive actions). |
 | `apps/despesas/` | Expense categories and expenses: models and migrations (the default categories are seeded by migration `0012`, which also renames the old "Passeios" to "Passeios e Lazer"), plus the screens to list, create, edit and delete the expenses of a trip (the BRL value is computed on save by `servicos/despesas.py`; there is no planned/realized split and no IOF). |
-| `apps/saldos/` | Prepaid card and cash balances of a trip (`Saldo`: type, currency, remaining amount and BRL cost). Models and migrations, plus the form to buy currency or load a prepaid card (it creates the `Saldo` and the "não alocada" expense) and the screens to change or delete a purchase while nothing was spent from the balance (`compras.py` holds the checks and rebuilds the balance from its purchases); `encerramento.py` closes the leftover balances when the trip is completed; expenses link to a balance through `Despesa.saldo` and `movimento_saldo`. |
+| `apps/saldos/` | Migration-only shell kept so the historical migrations that reference `saldos.Saldo` stay loadable. The balances feature (models, views, forms, service, templates) was removed; the app has no models, views or URLs. |
 | `apps/planejamento/` | The "Planejamento" page: total spent per year and per trip, for the trips in planning (no models). `totais.py` computes the total of a trip for the other screens. |
 | `servicos/` | Business rules in pure Python (money, conversion, splitting, balance allocation, trip comparison, history totals). No HTTP. |
 | `servicos/integracoes/` | External APIs behind an interface. `cotacao.py` defines the exchange-rate interface (`ProvedorDeCotacao`) and its result and error; `frankfurter.py` is the client for `api.frankfurter.dev` (standard library, https only, no key). |
 | `servicos/cotacao.py` | Rate suggestion rule: validates the currency, picks the expense date's rate or the latest one, and asks the provider (RN-08). |
 | `apps/viagens/cotacao.py` | Shared by the expense and balance purchase forms: the "Sugerir cotação" button fills the rate and shows the result; `provedor_de_cotacao()` is what tests replace. |
-| `servicos/despesas.py` | Expense rules: BRL conversion with the stored rate, allowed payment methods by currency, including payment with a balance (RN-13, RN-14), and totals. |
-| `servicos/saldos.py` | Balance rules: average cost, purchase, use at average cost, closing category and when a purchase can change (RN-14, RN-17, RN-21, RN-22). |
-| `servicos/planejamento.py` | Planning and history rules: trip total with the unallocated balance, unallocated amount per balance and totals per end-date year (RN-06, RN-14, RN-23). |
+| `servicos/despesas.py` | Expense rules: BRL conversion with the stored rate, allowed payment methods by currency (RN-13), and totals. |
+| `servicos/planejamento.py` | Planning and history rules: trip total and totals per end-date year (RN-06, RN-23). |
 | `servicos/moeda.py` | Converts amounts to BRL and rounds money in one place. |
 | `servicos/classificacao.py` | Classifies a trip as national or international from its destinations (RN-02). |
 | `servicos/viagens.py` | Trip rules: grouping by state and year, date validation, who can be deleted, itinerary grouping and position (RN-03, RN-06, RN-18, RN-23). |
