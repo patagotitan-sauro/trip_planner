@@ -69,3 +69,10 @@ def test_trip_page_says_when_a_column_is_empty(logado, planejada):
 
     assert "Nenhum gasto planejado ainda" in html
     assert "Nenhum gasto efetivo ainda" in html
+
+
+def test_trip_page_shows_expenses_before_destinations_and_itinerary(logado, planejada):
+    html = logado.get(reverse("viagens:detalhe", args=[planejada.pk])).content.decode()
+
+    assert html.index("<h2>Gastos</h2>") < html.index("Destinos")
+    assert html.index("<h2>Gastos</h2>") < html.index("<h2>Roteiro</h2>")

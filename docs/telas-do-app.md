@@ -96,6 +96,10 @@ Duas colunas lado a lado: Planejados à esquerda e Realizados à direita. Cada i
 
 - Cada entrada tem data e descrição. O roteiro é exibido somente leitura nesta tela.
 
+### Ordem das seções
+
+Na página da viagem, a seção **Gastos** vem primeiro, seguida de **Destinos** e **Roteiro**.
+
 ### Estados
 
 - **Coluna sem itens:** mostrar "Nenhum gasto planejado ainda." ou "Nenhum gasto realizado ainda.", sem a coluna desaparecer.
