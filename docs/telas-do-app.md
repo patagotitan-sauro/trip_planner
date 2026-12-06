@@ -104,6 +104,7 @@ Na página da viagem, a seção **Gastos** vem primeiro, seguida de **Destinos**
 
 - A data de uma atividade deve estar dentro do período da viagem (RN-30). Fora do stand-by, o campo Data só aceita datas entre a data de início e a data de fim, inclusive.
 - Em stand-by a viagem não tem datas, então a atividade continua sendo identificada pelo dia numerado (RN-18).
+- Cada atividade tem a ação **Novo gasto**, que abre o formulário de gasto com a atividade já escolhida e volta para esta página ao salvar ou cancelar (RF-21).
 
 ### Estados
 

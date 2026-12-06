@@ -133,3 +133,4 @@ Cada requisito cita as regras de negócio em que se baseia. Todas as telas exige
 - RF-17: mostrar o total gasto por ano, nas viagens em planejamento (RN-23).
 - RF-19: mostrar as viagens concluídas por ano, com o total gasto de cada viagem e de cada ano (RN-06, RN-23).
 - RF-20: efetivar um gasto planejado, pela tela de resumo da viagem ou editando o gasto, podendo corrigir valor, moeda e cotação (RN-26).
+- RF-21: lançar um gasto a partir de uma atividade do roteiro, pela ação "Novo gasto" em cada atividade da página da viagem. O formulário abre com a atividade já escolhida e, ao salvar ou cancelar, volta para a página da viagem (RN-24).

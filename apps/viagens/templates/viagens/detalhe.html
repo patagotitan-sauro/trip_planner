@@ -131,6 +131,7 @@
         {% if atividade.observacoes %}<p><small>{{ atividade.observacoes|linebreaksbr }}</small></p>{% endif %}
         <div role="group">
           <a href="{% url 'viagens:editar_atividade' viagem.pk atividade.pk %}" role="button" class="secondary outline">Editar</a>
+          <a href="{% url 'despesas:criar' viagem.pk %}?atividade={{ atividade.pk }}&amp;voltar=viagem" role="button" class="outline">Novo gasto</a>
           <form method="post" action="{% url 'viagens:remover_atividade' viagem.pk atividade.pk %}">
             {% csrf_token %}
             <button type="submit" class="secondary outline">Remover</button>

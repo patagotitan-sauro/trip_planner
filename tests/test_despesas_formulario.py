@@ -298,6 +298,79 @@ def test_trip_page_offers_the_new_expense_entry(logado, viagem):
     assert "?situacao=" not in html
 
 
+def test_each_activity_offers_a_new_expense_link_that_comes_back_to_the_trip(logado, viagem):
+    atividade = AtividadeRoteiro.objects.create(
+        viagem=viagem, data=date(2027, 3, 11), atividade="Jantar fora"
+    )
+
+    html = logado.get(reverse("viagens:detalhe", args=[viagem.pk])).content.decode()
+
+    assert f"?atividade={atividade.pk}&amp;voltar=viagem" in html
+
+
+def test_new_expense_from_an_activity_comes_with_the_activity_selected(logado, viagem):
+    atividade = AtividadeRoteiro.objects.create(
+        viagem=viagem, data=date(2027, 3, 11), atividade="Jantar fora"
+    )
+    url = reverse("despesas:criar", args=[viagem.pk])
+
+    html = logado.get(f"{url}?atividade={atividade.pk}&voltar=viagem").content.decode()
+
+    assert f'value="{atividade.pk}" selected' in html
+    assert 'name="voltar" value="viagem"' in html
+
+
+def test_new_expense_from_an_activity_saves_and_returns_to_the_trip(logado, viagem, categoria):
+    atividade = AtividadeRoteiro.objects.create(
+        viagem=viagem, data=date(2027, 3, 11), atividade="Jantar fora"
+    )
+    url = reverse("despesas:criar", args=[viagem.pk])
+
+    response = logado.post(
+        f"{url}?atividade={atividade.pk}&voltar=viagem",
+        _dados(categoria, atividade=atividade.pk, voltar="viagem"),
+    )
+
+    assert response.status_code == 302
+    assert response.url == reverse("viagens:detalhe", args=[viagem.pk])
+    assert Despesa.objects.get().atividade == atividade
+
+
+def test_new_expense_without_the_return_token_still_goes_to_the_expense_list(
+    logado, viagem, categoria
+):
+    response = _criar(logado, viagem, _dados(categoria))
+
+    assert response.url == reverse("despesas:lista", args=[viagem.pk])
+
+
+def test_an_unknown_return_token_is_ignored(logado, viagem, categoria):
+    response = _criar(logado, viagem, _dados(categoria, voltar="https://exemplo.invalido/"))
+
+    assert response.url == reverse("despesas:lista", args=[viagem.pk])
+
+
+def test_activity_of_another_trip_is_not_preselected(logado, viagem):
+    outra = Viagem.objects.create(nome="Outra", estado=EstadoViagem.STAND_BY)
+    atividade = AtividadeRoteiro.objects.create(viagem=outra, dia=1, atividade="De fora")
+    url = reverse("despesas:criar", args=[viagem.pk])
+
+    html = logado.get(f"{url}?atividade={atividade.pk}").content.decode()
+
+    assert f'value="{atividade.pk}" selected' not in html
+
+
+def test_cancel_from_an_activity_expense_goes_back_to_the_trip(logado, viagem):
+    atividade = AtividadeRoteiro.objects.create(
+        viagem=viagem, data=date(2027, 3, 11), atividade="Jantar fora"
+    )
+    url = reverse("despesas:criar", args=[viagem.pk])
+
+    html = logado.get(f"{url}?atividade={atividade.pk}&voltar=viagem").content.decode()
+
+    assert reverse("viagens:detalhe", args=[viagem.pk]) in html
+
+
 def _sugerir(client, viagem, dados, url=None):
     url = url or reverse("despesas:criar", args=[viagem.pk])
     return client.post(url, {**dados, "sugerir_cotacao": "1"})

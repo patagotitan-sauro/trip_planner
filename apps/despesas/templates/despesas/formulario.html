@@ -10,6 +10,7 @@
 
 <form method="post" novalidate>
   {% csrf_token %}
+  {% if voltar %}<input type="hidden" name="voltar" value="{{ voltar }}">{% endif %}
   {% for erro in form.non_field_errors %}<p role="alert"><small>{{ erro }}</small></p>{% endfor %}
   {% for campo in form %}
     <label>
@@ -23,7 +24,11 @@
   <div role="group">
     <button type="submit">Salvar</button>
     <button type="submit" name="sugerir_cotacao" value="1" class="secondary outline">Sugerir cotação</button>
-    <a href="{% url 'despesas:lista' viagem.pk %}" role="button" class="secondary outline">Cancelar</a>
+    {% if voltar %}
+      <a href="{% url 'viagens:detalhe' viagem.pk %}" role="button" class="secondary outline">Cancelar</a>
+    {% else %}
+      <a href="{% url 'despesas:lista' viagem.pk %}" role="button" class="secondary outline">Cancelar</a>
+    {% endif %}
   </div>
 </form>
 {% endblock %}
