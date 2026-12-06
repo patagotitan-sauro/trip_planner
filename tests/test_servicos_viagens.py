@@ -104,6 +104,45 @@ def test_stand_by_activity_needs_a_day_number_of_one_or_more():
     assert viagens.validar_posicao_da_atividade("stand_by", None, 1) == {}
 
 
+def test_stand_by_activity_day_cannot_exceed_the_trip_days():
+    assert viagens.validar_posicao_da_atividade("stand_by", None, 5, numero_de_dias=5) == {}
+    assert set(viagens.validar_posicao_da_atividade("stand_by", None, 6, numero_de_dias=5)) == {
+        "dia"
+    }
+
+
+def test_stand_by_activity_day_is_not_bounded_without_a_day_count():
+    assert viagens.validar_posicao_da_atividade("stand_by", None, 99) == {}
+
+
+def test_trip_days_come_from_the_dates_outside_stand_by():
+    assert viagens.dias_da_viagem("planejamento", date(2026, 5, 10), date(2026, 5, 20), None) == 11
+    assert viagens.dias_da_viagem("planejamento", date(2026, 5, 10), date(2026, 5, 10), None) == 1
+
+
+def test_trip_days_come_from_the_declared_count_in_stand_by():
+    assert viagens.dias_da_viagem("stand_by", None, None, 7) == 7
+    assert viagens.dias_da_viagem("stand_by", None, None, None) is None
+
+
+def test_trip_days_are_unknown_without_dates_or_a_declared_count():
+    assert viagens.dias_da_viagem("planejamento", None, None, None) is None
+    assert viagens.dias_da_viagem("planejamento", date(2026, 5, 10), None, None) is None
+
+
+def test_stand_by_trip_needs_a_day_count_of_one_to_ninety():
+    assert viagens.validar_numero_de_dias("stand_by", None) is not None
+    assert viagens.validar_numero_de_dias("stand_by", 0) is not None
+    assert viagens.validar_numero_de_dias("stand_by", 91) is not None
+    assert viagens.validar_numero_de_dias("stand_by", 1) is None
+    assert viagens.validar_numero_de_dias("stand_by", 90) is None
+
+
+def test_trips_with_dates_do_not_need_a_declared_day_count():
+    assert viagens.validar_numero_de_dias("planejamento", None) is None
+    assert viagens.validar_numero_de_dias("concluida", None) is None
+
+
 def test_activity_in_other_states_needs_a_date():
     assert set(viagens.validar_posicao_da_atividade("planejamento", None, 2)) == {"data"}
     assert viagens.validar_posicao_da_atividade("concluida", date(2026, 1, 1), None) == {}

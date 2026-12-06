@@ -17,7 +17,7 @@ def _planejada(nome="Sul"):
 
 
 def _stand_by(nome="Japão"):
-    return Viagem.objects.create(nome=nome, estado=EstadoViagem.STAND_BY)
+    return Viagem.objects.create(nome=nome, estado=EstadoViagem.STAND_BY, numero_de_dias=5)
 
 
 def _detalhe(client, viagem):
@@ -170,16 +170,43 @@ def test_create_activity_on_a_stand_by_trip_uses_the_day_number(logado):
     assert "Dia 2" in _detalhe(logado, viagem)
 
 
-def test_stand_by_activity_needs_a_day_of_one_or_more(logado):
+def test_stand_by_activity_day_is_chosen_from_the_trip_days(logado):
+    viagem = _stand_by()
+
+    html = logado.get(reverse("viagens:criar_atividade", args=[viagem.pk])).content.decode()
+
+    assert 'name="dia"' in html
+    assert html.count("<option") == 5
+    assert ">Dia 5<" in html
+    assert ">Dia 6<" not in html
+
+
+def test_stand_by_activity_needs_a_day(logado):
     viagem = _stand_by()
     url = reverse("viagens:criar_atividade", args=[viagem.pk])
 
-    sem_dia = logado.post(url, {"dia": "", "atividade": "X"})
-    dia_zero = logado.post(url, {"dia": "0", "atividade": "X"})
+    response = logado.post(url, {"dia": "", "atividade": "X"})
 
-    assert "Informe o número do dia." in sem_dia.content.decode()
-    assert "1 ou maior" in dia_zero.content.decode()
+    assert "Informe o número do dia." in response.content.decode()
     assert not viagem.atividades.exists()
+
+
+def test_stand_by_activity_day_above_the_trip_days_is_rejected(logado):
+    viagem = _stand_by()
+    url = reverse("viagens:criar_atividade", args=[viagem.pk])
+
+    response = logado.post(url, {"dia": "9", "atividade": "X"})
+
+    assert response.status_code == 200
+    assert not viagem.atividades.exists()
+
+
+def test_stand_by_trip_without_a_day_count_offers_no_day_options(logado):
+    viagem = Viagem.objects.create(nome="Antiga", estado=EstadoViagem.STAND_BY)
+
+    html = logado.get(reverse("viagens:criar_atividade", args=[viagem.pk])).content.decode()
+
+    assert "<option" not in html
 
 
 def test_detail_lists_the_itinerary_by_date_with_activities_in_time_order(logado):

@@ -67,6 +67,9 @@ NUMERO_DE_PESSOAS_MINIMO = 1
 NUMERO_DE_PESSOAS_MAXIMO = 4
 NUMERO_DE_PESSOAS_PADRAO = 2
 
+NUMERO_DE_DIAS_MINIMO = 1
+NUMERO_DE_DIAS_MAXIMO = 90
+
 
 def validar_numero_de_pessoas(numero: int | None) -> str | None:
     """RN-29: one to four people, two by default."""
@@ -75,6 +78,31 @@ def validar_numero_de_pessoas(numero: int | None) -> str | None:
     if not NUMERO_DE_PESSOAS_MINIMO <= numero <= NUMERO_DE_PESSOAS_MAXIMO:
         return "Informe de 1 a 4 pessoas."
     return None
+
+
+def validar_numero_de_dias(estado: str, numero: int | None) -> str | None:
+    """RN-31: a stand-by trip declares how many days it would last, so the itinerary can
+    offer day numbers inside that range. Trips with dates derive the count from them."""
+    if estado != STAND_BY:
+        return None
+    if numero is None:
+        return "Informe o número de dias da viagem."
+    if not NUMERO_DE_DIAS_MINIMO <= numero <= NUMERO_DE_DIAS_MAXIMO:
+        return f"Informe de {NUMERO_DE_DIAS_MINIMO} a {NUMERO_DE_DIAS_MAXIMO} dias."
+    return None
+
+
+def dias_da_viagem(
+    estado: str, data_inicio: date | None, data_fim: date | None, numero_de_dias: int | None
+) -> int | None:
+    """RN-31: how many days the trip lasts, or None when it cannot be known.
+
+    Outside stand-by the count comes from the dates (both ends included); in stand-by it is
+    the declared number. A trip with neither has no day range to offer.
+    """
+    if estado != STAND_BY and data_inicio and data_fim:
+        return (data_fim - data_inicio).days + 1
+    return numero_de_dias
 
 
 def motivo_de_bloqueio_da_conclusao(gastos_planejados: int) -> str | None:
@@ -127,17 +155,20 @@ def validar_posicao_da_atividade(
     *,
     data_inicio: date | None = None,
     data_fim: date | None = None,
+    numero_de_dias: int | None = None,
 ) -> dict[str, str]:
-    """RN-18, RN-30: a numbered day in stand-by, a date inside the trip period otherwise.
+    """RN-18, RN-30, RN-31: a numbered day in stand-by, a date inside the trip period otherwise.
 
-    The period is optional so the rule can be checked without a trip; when only one of the
-    two dates is known the period is not enforced.
+    The period and the day count are optional so the rule can be checked without a trip; when
+    they are unknown the matching bound is not enforced.
     """
     if estado == STAND_BY:
         if dia is None:
             return {"dia": "Informe o número do dia."}
         if dia < 1:
             return {"dia": "O número do dia deve ser 1 ou maior."}
+        if numero_de_dias is not None and dia > numero_de_dias:
+            return {"dia": f"O número do dia deve ser no máximo {numero_de_dias}."}
         return {}
     if data is None:
         return {"data": "Informe a data."}

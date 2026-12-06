@@ -94,6 +94,13 @@ Done at the owner's request, before Phase 7; it supersedes Phase 4 and the balan
 - [x] Spec: RN-13, RN-14, RN-16, RN-17, RN-22 and RN-28 removed (numbers not reused); RF-13, RF-14 and RF-16 removed; the balance parts of RF-04, RF-08 and RF-20 dropped; the glossary drops "Saldo".
 - [x] Docs: `AGENTS.md`, `docs/project-files.md`, `docs/telas-do-app.md`, `README.md`.
 
+## Out of sequence: itinerary dates and the stand-by day count
+Done at the owner's request, before Phase 7.
+- [x] RN-30: an activity date must fall inside the trip period; the activity form limits the date field to it and the rule is checked on the server.
+- [x] RN-31: a stand-by trip declares its number of days (1 to 90); the itinerary day field is a list of those days and the day cannot exceed the total. Moving a trip to stand-by derives the count from the dates before clearing them; going back to planning discards it.
+- [x] Schema: `Viagem.numero_de_dias` (nullable, 1 to 90), migration `viagens/0005`.
+- [x] RF-21: each activity on the trip page has a "Novo gasto" action that opens the expense form with the activity selected and returns to the trip page.
+
 ## Phase 7: Production
 - [ ] `.env` on the main computer: DEBUG off, ALLOWED_HOSTS set.
 - [ ] `make prod-up` on the main computer.

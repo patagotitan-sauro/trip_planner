@@ -16,6 +16,7 @@ from servicos.viagens import (
     STAND_BY,
     agrupar_roteiro,
     agrupar_viagens,
+    dias_da_viagem,
     estados_de_destino,
     motivo_de_bloqueio_da_conclusao,
     nova_posicao_da_atividade,
@@ -168,10 +169,16 @@ def _aplicar_mudanca_de_estado(viagem: Viagem, para: str, datas: dict | None) ->
     de = viagem.estado
     referencia = viagem.data_inicio
     if para == STAND_BY:
+        # RN-31: the dates are cleared, so the day count they implied is kept instead.
+        viagem.numero_de_dias = dias_da_viagem(
+            de, viagem.data_inicio, viagem.data_fim, viagem.numero_de_dias
+        )
         viagem.data_inicio = viagem.data_fim = None
     elif de == STAND_BY:
         viagem.data_inicio, viagem.data_fim = datas["data_inicio"], datas["data_fim"]
         referencia = viagem.data_inicio
+        # The dates now define the length, so the declared count is no longer needed.
+        viagem.numero_de_dias = None
     viagem.estado = para
     viagem.save()
 

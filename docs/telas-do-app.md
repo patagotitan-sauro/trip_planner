@@ -103,7 +103,7 @@ Na página da viagem, a seção **Gastos** vem primeiro, seguida de **Destinos**
 ### Roteiro
 
 - A data de uma atividade deve estar dentro do período da viagem (RN-30). Fora do stand-by, o campo Data só aceita datas entre a data de início e a data de fim, inclusive.
-- Em stand-by a viagem não tem datas, então a atividade continua sendo identificada pelo dia numerado (RN-18).
+- Em stand-by a viagem não tem datas, então a atividade é identificada pelo dia numerado (RN-18) e o campo Dia é uma lista com os dias informados para a viagem (RN-31).
 - Cada atividade tem a ação **Novo gasto**, que abre o formulário de gasto com a atividade já escolhida e volta para esta página ao salvar ou cancelar (RF-21).
 
 ### Estados
@@ -159,8 +159,9 @@ Título "Nova viagem" e o botão Cancelar, que volta para a tela T01 sem salvar.
 - **Cidade:** texto livre, obrigatório (ex.: "Lisboa").
 - **Tipo:** calculado a partir do país. Não é editável pelo usuário e aparece como informação somente leitura no formulário.
 - **Moeda base:** aparece somente quando o tipo é Internacional, obrigatória nesse caso. Para viagens nacionais a moeda é sempre BRL e o campo não aparece.
-- **Data de início:** obrigatória.
-- **Data de fim:** obrigatória, não pode ser anterior à data de início.
+- **Data de início:** obrigatória, exceto em stand-by.
+- **Data de fim:** obrigatória, exceto em stand-by, e não pode ser anterior à data de início.
+- **Número de dias:** aparece somente quando a situação é Stand-by, obrigatório nesse caso, de 1 a 90 (RN-31). Fora do stand-by a duração vem das datas.
 - **Número de pessoas:** obrigatório, mínimo de 1.
 
 ### Conteúdo

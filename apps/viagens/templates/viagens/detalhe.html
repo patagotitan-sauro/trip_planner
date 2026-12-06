@@ -9,6 +9,8 @@
     {{ viagem.get_estado_display }} | {{ viagem.numero_de_pessoas }} pessoa{{ viagem.numero_de_pessoas|pluralize }} |
     {% if viagem.data_inicio and viagem.data_fim %}
       {{ viagem.data_inicio|date:"d/m/Y" }} a {{ viagem.data_fim|date:"d/m/Y" }}
+    {% elif viagem.numero_de_dias %}
+      {{ viagem.numero_de_dias }} dia{{ viagem.numero_de_dias|pluralize }}
     {% else %}
       Sem datas
     {% endif %}
