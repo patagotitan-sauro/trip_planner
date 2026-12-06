@@ -109,6 +109,40 @@ def test_activity_in_other_states_needs_a_date():
     assert viagens.validar_posicao_da_atividade("concluida", date(2026, 1, 1), None) == {}
 
 
+def test_activity_date_must_be_inside_the_trip_period():
+    periodo = {"data_inicio": date(2026, 5, 10), "data_fim": date(2026, 5, 20)}
+
+    assert (
+        viagens.validar_posicao_da_atividade("planejamento", date(2026, 5, 10), None, **periodo)
+        == {}
+    )
+    assert (
+        viagens.validar_posicao_da_atividade("planejamento", date(2026, 5, 20), None, **periodo)
+        == {}
+    )
+    assert set(
+        viagens.validar_posicao_da_atividade("planejamento", date(2026, 5, 9), None, **periodo)
+    ) == {"data"}
+    assert set(
+        viagens.validar_posicao_da_atividade("planejamento", date(2026, 5, 21), None, **periodo)
+    ) == {"data"}
+
+
+def test_activity_date_is_not_checked_against_an_incomplete_period():
+    assert (
+        viagens.validar_posicao_da_atividade(
+            "planejamento", date(2030, 1, 1), None, data_inicio=date(2026, 5, 10)
+        )
+        == {}
+    )
+    assert (
+        viagens.validar_posicao_da_atividade(
+            "planejamento", date(2030, 1, 1), None, data_fim=date(2026, 5, 20)
+        )
+        == {}
+    )
+
+
 def test_only_planning_and_stand_by_trips_can_be_deleted():
     assert viagens.pode_excluir_viagem("planejamento")
     assert viagens.pode_excluir_viagem("stand_by")

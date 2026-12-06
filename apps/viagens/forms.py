@@ -153,11 +153,23 @@ class AtividadeForm(CamposInvalidosMixin, forms.ModelForm):
         self.viagem = viagem
         # Stand-by trips use numbered days; the others use dates (RN-18).
         del self.fields["dia" if viagem.estado != STAND_BY else "data"]
+        if viagem.estado != STAND_BY and viagem.data_inicio and viagem.data_fim:
+            # RN-30: the browser only offers dates inside the trip period.
+            self.fields["data"].widget.attrs.update(
+                {
+                    "min": viagem.data_inicio.isoformat(),
+                    "max": viagem.data_fim.isoformat(),
+                }
+            )
 
     def clean(self):
         dados = super().clean()
         erros = validar_posicao_da_atividade(
-            self.viagem.estado, dados.get("data"), dados.get("dia")
+            self.viagem.estado,
+            dados.get("data"),
+            dados.get("dia"),
+            data_inicio=self.viagem.data_inicio,
+            data_fim=self.viagem.data_fim,
         )
         for campo, mensagem in erros.items():
             if campo not in self.errors:

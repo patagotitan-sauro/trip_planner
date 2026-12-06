@@ -90,6 +90,7 @@ Os números das regras não são reaproveitados. As regras RN-09 a RN-12, RN-15,
 - RN-26: cada gasto tem uma situação: efetivo (já pago) ou planejado (previsto, ainda não efetivado). Efetivar um gasto planejado pode corrigir valor, moeda e cotação; o valor em BRL é recalculado e gravado de novo.
 - RN-27: uma viagem não pode ser concluída enquanto tiver gasto planejado. Antes de concluir, cada gasto planejado precisa ser efetivado ou excluído.
 - RN-29: toda viagem tem um número de pessoas, de 1 a 4. Ao criar a viagem, o padrão é 2. O número pode ser alterado depois, na edição da viagem.
+- RN-30: a data de uma atividade do roteiro deve estar dentro do período da viagem (entre a data de início e a data de fim, inclusive). Fora do stand-by, o formulário de atividade só oferece datas desse período. Em stand-by a viagem não tem datas, então a atividade continua usando o dia numerado (RN-18).
 
 **Saldo (removido)**
 
@@ -114,7 +115,7 @@ Cada requisito cita as regras de negócio em que se baseia. Todas as telas exige
 - RF-04: lista de viagens em planejamento e concluídas, estas agrupadas por ano, em tabelas com uma linha por viagem: nome, data de início, data de fim e total gasto em BRL, com o link "Editar" apenas nas viagens em planejamento (as concluídas e as em stand-by não têm; elas são editadas pela página da viagem). Dentro de cada tabela, a viagem que termina por último vem primeiro. As viagens em stand-by ficam em uma página própria, "Viagens em stand-by", acessível por um link na lista, com a mesma tabela e as mais recentemente criadas primeiro. As duas páginas podem ser filtradas por viagens nacionais ou internacionais (RN-02, RN-18, RN-23).
 - RF-05: criar e editar viagem com nome, número de pessoas e datas de início e fim (opcionais em stand-by) (RN-29). Ao criar, o usuário informa também o primeiro destino, com país (padrão: Brasil) e cidade (RN-01, RN-03).
 - RF-06: acrescentar outros destinos de uma viagem pelo botão "Acrescentar novo destino", sempre com país (padrão: Brasil) e cidade, e remover destinos (RN-01).
-- RF-07: montar o roteiro por data, ou por dia numerado em stand-by, com atividades em cada dia (RN-18, RN-24).
+- RF-07: montar o roteiro por data, ou por dia numerado em stand-by, com atividades em cada dia (RN-18, RN-24, RN-30). Fora do stand-by, a data da atividade é escolhida dentro do período da viagem.
 - RF-08: mudar o estado da viagem pela página da viagem, com uma página de confirmação que explica o efeito: mover para stand-by, voltar ao planejamento (informando as datas), concluir e reabrir. A conclusão exige confirmação do usuário e não é permitida com gastos planejados (RN-03, RN-18, RN-27).
 - RF-09: excluir uma viagem em planejamento ou em stand-by, somente após confirmação do usuário, que vê quantos destinos, atividades e despesas serão apagados com ela. Viagens concluídas ficam no histórico e não podem ser excluídas. Qualquer membro pode excluir, inclusive o que foi lançado por outro (RN-06, RN-21).
 

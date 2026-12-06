@@ -120,15 +120,29 @@ def nova_posicao_da_atividade(
     return data, dia
 
 
-def validar_posicao_da_atividade(estado: str, data: date | None, dia: int | None) -> dict[str, str]:
-    """RN-18: the itinerary uses a numbered day in stand-by and a date otherwise."""
+def validar_posicao_da_atividade(
+    estado: str,
+    data: date | None,
+    dia: int | None,
+    *,
+    data_inicio: date | None = None,
+    data_fim: date | None = None,
+) -> dict[str, str]:
+    """RN-18, RN-30: a numbered day in stand-by, a date inside the trip period otherwise.
+
+    The period is optional so the rule can be checked without a trip; when only one of the
+    two dates is known the period is not enforced.
+    """
     if estado == STAND_BY:
         if dia is None:
             return {"dia": "Informe o número do dia."}
         if dia < 1:
             return {"dia": "O número do dia deve ser 1 ou maior."}
-    elif data is None:
+        return {}
+    if data is None:
         return {"data": "Informe a data."}
+    if data_inicio and data_fim and not data_inicio <= data <= data_fim:
+        return {"data": "A data deve estar dentro do período da viagem."}
     return {}
 
 

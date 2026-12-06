@@ -100,6 +100,11 @@ Duas colunas lado a lado: Planejados à esquerda e Realizados à direita. Cada i
 
 Na página da viagem, a seção **Gastos** vem primeiro, seguida de **Destinos** e **Roteiro**.
 
+### Roteiro
+
+- A data de uma atividade deve estar dentro do período da viagem (RN-30). Fora do stand-by, o campo Data só aceita datas entre a data de início e a data de fim, inclusive.
+- Em stand-by a viagem não tem datas, então a atividade continua sendo identificada pelo dia numerado (RN-18).
+
 ### Estados
 
 - **Coluna sem itens:** mostrar "Nenhum gasto planejado ainda." ou "Nenhum gasto realizado ainda.", sem a coluna desaparecer.
