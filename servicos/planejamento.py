@@ -1,42 +1,76 @@
-from collections import defaultdict
 from collections.abc import Iterable, Sequence
+from dataclasses import dataclass
 from datetime import date
 from decimal import Decimal
 from typing import Protocol
 
 from servicos.despesas import EFETIVO, PLANEJADO, ComValorEmBrl, total_em_brl
 
-MOVIMENTO_COMPRA = "compra"
-
 
 class ComSituacao(ComValorEmBrl, Protocol):
     situacao: str
 
 
-class ComMovimento(ComValorEmBrl, Protocol):
-    movimento_saldo: str
-    saldo_id: int | None
+@dataclass(frozen=True)
+class TotalPorCategoria:
+    """RN-35: one expense category with the sum of its expenses in BRL."""
+
+    categoria: str
+    total: Decimal
 
 
-def nao_alocado_por_saldo(despesas: Iterable[ComMovimento]) -> dict[int, Decimal]:
-    """RN-14: per balance, the purchases' cost minus what expenses paid with it took out."""
-    compradas: dict[int, Decimal] = defaultdict(Decimal)
-    alocadas: dict[int, Decimal] = defaultdict(Decimal)
-    for despesa in despesas:
-        if despesa.saldo_id is None:
-            continue
-        custo = total_em_brl([despesa])
-        if despesa.movimento_saldo == MOVIMENTO_COMPRA:
-            compradas[despesa.saldo_id] += custo
-        else:
-            alocadas[despesa.saldo_id] += custo
-    return {saldo: custo - alocadas[saldo] for saldo, custo in compradas.items()}
+@dataclass(frozen=True)
+class CategoriaComSituacoes:
+    """RN-45: one category of a trip, with the total of each situation and of the whole."""
+
+    categoria: str
+    total: Decimal
+    efetivo: Decimal
+    planejado: Decimal
 
 
-def total_da_viagem(despesas: Sequence[ComMovimento]) -> Decimal:
-    """RN-14: expenses, plus each balance's purchase cost not yet allocated."""
-    gastos = total_em_brl(d for d in despesas if d.movimento_saldo != MOVIMENTO_COMPRA)
-    return gastos + sum(nao_alocado_por_saldo(despesas).values(), Decimal(0))
+def totais_por_categoria_e_situacao(
+    itens: Iterable[tuple[str, str, Decimal]],
+) -> list[CategoriaComSituacoes]:
+    """RN-45: the trip expenses grouped by category and split by situation.
+
+    The categories come from the largest total to the smallest, and the total of a category is
+    always computed from its expenses, never typed by hand. A category with only planned
+    expenses shows zero as its effective total, and the other way round.
+    """
+    por_categoria: dict[str, dict[str, Decimal]] = {}
+    for categoria, situacao, valor_brl in itens:
+        totais = por_categoria.setdefault(categoria, {EFETIVO: Decimal(0), PLANEJADO: Decimal(0)})
+        totais[situacao] = totais.get(situacao, Decimal(0)) + valor_brl
+    grupos = [
+        CategoriaComSituacoes(
+            categoria=categoria,
+            total=totais.get(EFETIVO, Decimal(0)) + totais.get(PLANEJADO, Decimal(0)),
+            efetivo=totais.get(EFETIVO, Decimal(0)),
+            planejado=totais.get(PLANEJADO, Decimal(0)),
+        )
+        for categoria, totais in por_categoria.items()
+    ]
+    return sorted(grupos, key=lambda grupo: (-grupo.total, grupo.categoria))
+
+
+def total_da_viagem(despesas: Sequence[ComValorEmBrl]) -> Decimal:
+    """Sum of the expenses in BRL."""
+    return total_em_brl(despesas)
+
+
+def totais_por_categoria(itens: Iterable[tuple[str, Decimal]]) -> list[TotalPorCategoria]:
+    """RN-35: sums the BRL values of each category, from the largest total to the smallest.
+
+    The total of a category is always computed from its expenses, never typed by hand.
+    """
+    por_categoria: dict[str, Decimal] = {}
+    for categoria, valor_brl in itens:
+        por_categoria[categoria] = por_categoria.get(categoria, Decimal(0)) + valor_brl
+    return [
+        TotalPorCategoria(categoria=categoria, total=total)
+        for categoria, total in sorted(por_categoria.items(), key=lambda item: (-item[1], item[0]))
+    ]
 
 
 def total_por_situacao(despesas: Iterable[ComSituacao]) -> dict[str, Decimal]:

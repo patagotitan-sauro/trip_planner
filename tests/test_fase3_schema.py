@@ -65,19 +65,25 @@ def test_default_categories_exist_after_migrating():
 def test_passeios_is_renamed_to_passeios_e_lazer(migrar_categorias):
     avancar = migrar_categorias
     # The reverse of the data migration is a no-op, so the seeded row may still be there.
-    Categoria.objects.filter(nome="Passeios e Lazer").delete()
+    # Raw delete: at this schema point the expense table lacks columns the current model maps.
+    with connection.cursor() as cursor:
+        cursor.execute("DELETE FROM despesas_categoria WHERE nome = %s", ["Passeios e Lazer"])
     viagem = Viagem.objects.create(nome="Nova York", estado=EstadoViagem.STAND_BY)
     passeios = Categoria.objects.create(nome="Passeios")
-    despesa = Despesa.objects.create(
-        viagem=viagem,
-        categoria=passeios,
-        descricao="Museu",
-        valor_original=Decimal("10.00"),
-        moeda="BRL",
-    )
+    # Raw insert: at this schema point the table still has movimento_saldo, which the current
+    # model no longer maps.
+    with connection.cursor() as cursor:
+        cursor.execute(
+            "INSERT INTO despesas_despesa "
+            "(viagem_id, categoria_id, descricao, situacao, valor_original, moeda, "
+            "forma_pagamento, movimento_saldo) "
+            "VALUES (%s, %s, %s, %s, %s, %s, %s, %s)",
+            [viagem.pk, passeios.pk, "Museu", "efetivo", Decimal("10.00"), "BRL", "", ""],
+        )
+        despesa_pk = cursor.lastrowid
 
     avancar()
 
     assert Categoria.objects.get(nome="Passeios e Lazer").pk == passeios.pk
-    assert Despesa.objects.get(pk=despesa.pk).categoria.nome == "Passeios e Lazer"
+    assert Despesa.objects.get(pk=despesa_pk).categoria.nome == "Passeios e Lazer"
     assert not Categoria.objects.filter(nome="Passeios").exists()

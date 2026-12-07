@@ -54,6 +54,38 @@ def test_list_shows_start_and_end_dates_in_separate_columns(logado):
     assert html.count("<td>14/01/2027</td>") == 2
 
 
+def test_list_shows_the_number_of_days_of_the_trip(logado):
+    """RN-42: the day count comes from the dates, both ends included."""
+    viagem = Viagem.objects.create(
+        nome="Vitória",
+        estado=EstadoViagem.PLANEJAMENTO,
+        data_inicio=date(2027, 4, 12),
+        data_fim=date(2027, 4, 19),
+    )
+    Destino.objects.create(viagem=viagem, pais="BR")
+
+    html = logado.get(reverse("viagens:inicio")).content.decode()
+
+    assert "<th>Dias</th>" in html
+    assert "<td>8 dias</td>" in html
+
+
+def test_list_shows_one_day_in_the_singular(logado):
+    _viagem("Manaus", fim=date(2027, 1, 14))
+
+    html = logado.get(reverse("viagens:inicio")).content.decode()
+
+    assert "<td>1 dia</td>" in html
+
+
+def test_stand_by_list_shows_the_declared_number_of_days(logado):
+    _viagem("Japão", EstadoViagem.STAND_BY, fim=None, numero_de_dias=7)
+
+    html = logado.get(reverse("viagens:stand_by")).content.decode()
+
+    assert "<td>7 dias</td>" in html
+
+
 def test_list_shows_most_recent_trips_first(logado):
     _viagem("Floripa", fim=date(2026, 12, 27))
     _viagem("Manaus", fim=date(2027, 1, 14))

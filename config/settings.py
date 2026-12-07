@@ -30,8 +30,10 @@ INSTALLED_APPS = [
     "apps.contas",
     "apps.viagens",
     "apps.despesas",
-    "apps.saldos",
     "apps.planejamento",
+    # Kept only so the historical migrations that reference saldos.Saldo stay loadable.
+    # The balances feature itself (models, views, forms, service, templates) is gone.
+    "apps.saldos",
 ]
 
 MIDDLEWARE = [

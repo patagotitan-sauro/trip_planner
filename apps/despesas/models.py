@@ -21,10 +21,9 @@ class SituacaoDespesa(models.TextChoices):
     PLANEJADO = "planejado", "Planejado"
 
 
-class MovimentoSaldo(models.TextChoices):
-    COMPRA = "compra", "Compra ou carga"
-    USO = "uso", "Uso do saldo"
-    ENCERRAMENTO = "encerramento", "Encerramento do saldo"
+class TipoCompra(models.TextChoices):
+    CARTAO_PRE_PAGO = "cartao_pre_pago", "Cartão pré-pago"
+    DINHEIRO = "dinheiro", "Dinheiro"
 
 
 class Categoria(models.Model):
@@ -36,6 +35,76 @@ class Categoria(models.Model):
 
     def __str__(self) -> str:
         return self.nome
+
+
+class CompraDeMoeda(models.Model):
+    """RN-32: buying foreign currency is a money transfer, not a trip cost.
+
+    The purchase does not enter the trip total; the expenses paid with it do. What is left
+    of a purchase is always computed from the linked expenses (RN-33), never stored.
+    """
+
+    viagem = models.ForeignKey(Viagem, on_delete=models.CASCADE, related_name="compras_de_moeda")
+    tipo = models.CharField(max_length=20, choices=TipoCompra.choices)
+    moeda = models.CharField(max_length=3, validators=[moeda_iso])
+    valor = models.DecimalField(max_digits=14, decimal_places=2)
+    cotacao = models.DecimalField(max_digits=18, decimal_places=8)
+    valor_brl = models.DecimalField(max_digits=14, decimal_places=2)
+    data = models.DateField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["data", "pk"]
+        verbose_name = "compra de moeda"
+        verbose_name_plural = "compras de moeda"
+        constraints = [
+            models.CheckConstraint(condition=Q(valor__gt=0), name="compra_valor_positivo"),
+            models.CheckConstraint(condition=Q(cotacao__gt=0), name="compra_cotacao_positiva"),
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.valor} {self.moeda} ({self.get_tipo_display()})"
+
+    @property
+    def forma_pagamento(self) -> str:
+        """RN-33: the payment method an expense paid with this currency uses."""
+        if self.tipo == TipoCompra.CARTAO_PRE_PAGO:
+            return FormaPagamento.CARTAO_PRE_PAGO
+        return FormaPagamento.DINHEIRO
+
+
+class SaqueDeMoeda(models.Model):
+    """RN-43: withdrawing the leftover foreign currency is a money transfer, not a cost.
+
+    Like the purchase, the withdrawal does not enter the trip total: it is the money going
+    back. It is a debit in the group statement, so the group balance follows it. Its BRL
+    amount is allocated from the group average (RN-44), never typed.
+    """
+
+    viagem = models.ForeignKey(Viagem, on_delete=models.CASCADE, related_name="saques_de_moeda")
+    tipo = models.CharField(max_length=20, choices=TipoCompra.choices)
+    moeda = models.CharField(max_length=3, validators=[moeda_iso])
+    valor = models.DecimalField(max_digits=14, decimal_places=2)
+    cotacao = models.DecimalField(max_digits=18, decimal_places=8, null=True, blank=True)
+    valor_brl = models.DecimalField(max_digits=14, decimal_places=2, null=True, blank=True)
+    data = models.DateField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["data", "pk"]
+        verbose_name = "saque de moeda"
+        verbose_name_plural = "saques de moeda"
+        constraints = [
+            models.CheckConstraint(condition=Q(valor__gt=0), name="saque_valor_positivo"),
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.valor} {self.moeda} ({self.get_tipo_display()})"
+
+    @property
+    def forma_pagamento(self) -> str:
+        """RN-43: the group a withdrawal draws from uses the payment method of its type."""
+        if self.tipo == TipoCompra.CARTAO_PRE_PAGO:
+            return FormaPagamento.CARTAO_PRE_PAGO
+        return FormaPagamento.DINHEIRO
 
 
 class Despesa(models.Model):
@@ -58,40 +127,16 @@ class Despesa(models.Model):
     cotacao = models.DecimalField(max_digits=18, decimal_places=8, null=True, blank=True)
     valor_brl = models.DecimalField(max_digits=14, decimal_places=2, null=True, blank=True)
     forma_pagamento = models.CharField(max_length=20, choices=FormaPagamento.choices, blank=True)
-    # RESTRICT lets the trip delete cascade to both, but blocks deleting a balance alone.
-    saldo = models.ForeignKey(
-        "saldos.Saldo",
-        on_delete=models.RESTRICT,
-        null=True,
-        blank=True,
-        related_name="despesas",
-    )
-    movimento_saldo = models.CharField(
-        max_length=20, choices=MovimentoSaldo.choices, blank=True, default=""
-    )
 
     class Meta:
         constraints = [
             models.CheckConstraint(
                 condition=Q(valor_original__gte=0), name="despesa_valor_nao_negativo"
             ),
-            models.CheckConstraint(
-                condition=Q(saldo__isnull=True, movimento_saldo="")
-                | (Q(saldo__isnull=False) & ~Q(movimento_saldo="")),
-                name="despesa_saldo_e_movimento_juntos",
-            ),
         ]
 
     def __str__(self) -> str:
         return self.descricao
-
-    @property
-    def travada_por_saldo(self) -> bool:
-        """Posted balance movements (purchases, uses, closings) stay as recorded.
-
-        A planned expense paid with a balance is only a reservation, so it can still change.
-        """
-        return bool(self.saldo_id) and self.situacao == SituacaoDespesa.EFETIVO
 
     def clean(self) -> None:
         if self.atividade_id and self.atividade.viagem_id != self.viagem_id:

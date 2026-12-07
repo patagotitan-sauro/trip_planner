@@ -16,7 +16,7 @@ def _planejada(**extra):
 
 
 def _stand_by():
-    return Viagem.objects.create(nome="Japão", estado=EstadoViagem.STAND_BY)
+    return Viagem.objects.create(nome="Japão", estado=EstadoViagem.STAND_BY, numero_de_dias=7)
 
 
 def _url(viagem, para):
@@ -106,6 +106,26 @@ def test_move_to_stand_by_clears_dates_and_turns_dates_into_day_numbers(logado):
     quarto.refresh_from_db()
     assert (primeiro.data, primeiro.dia) == (None, 1)
     assert (quarto.data, quarto.dia) == (None, 4)
+
+
+def test_move_to_stand_by_keeps_the_day_count_the_dates_implied(logado):
+    viagem = _planejada()
+
+    logado.post(_url(viagem, "stand_by"))
+
+    viagem.refresh_from_db()
+    assert viagem.numero_de_dias == 11
+
+
+def test_back_to_planning_clears_the_declared_day_count(logado):
+    viagem = _stand_by()
+
+    logado.post(
+        _url(viagem, "planejamento"), {"data_inicio": "2028-01-30", "data_fim": "2028-02-05"}
+    )
+
+    viagem.refresh_from_db()
+    assert viagem.numero_de_dias is None
 
 
 def test_activity_before_the_start_date_keeps_its_date_in_stand_by(logado):

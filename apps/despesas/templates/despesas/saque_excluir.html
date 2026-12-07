@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+
+{% block titulo %}Excluir saque de moeda - Planejador de Viagens{% endblock %}
+
+{% block conteudo %}
+<h1>Excluir saque de moeda</h1>
+
+<article>
+  <p>Tem certeza de que deseja excluir o saque de <strong>{{ saque.valor|floatformat:"2g" }} {{ saque.moeda }}</strong> ({{ saque.get_tipo_display }}) da viagem {{ viagem.nome }}? Esta ação não pode ser desfeita.</p>
+  {% if saldo_apos < 0 %}
+    <p role="alert"><small>Excluir este saque deixaria o saldo de moeda estrangeira negativo. Ajuste os gastos pagos com ela primeiro.</small></p>
+  {% else %}
+    <p><small>O saldo deste grupo passaria de {{ saldo|floatformat:"2g" }} para {{ saldo_apos|floatformat:"2g" }} {{ saque.moeda }}.</small></p>
+  {% endif %}
+  <form method="post">
+    {% csrf_token %}
+    <div role="group">
+      <button type="submit" class="perigo"{% if saldo_apos < 0 %} disabled{% endif %}>Excluir definitivamente</button>
+      <a href="{% url 'despesas:extrato' viagem.pk %}" role="button" class="secondary outline">Cancelar</a>
+    </div>
+  </form>
+</article>
+{% endblock %}

@@ -62,12 +62,35 @@ def test_create_planning_trip_with_dates(logado):
 
 
 def test_create_stand_by_trip_without_dates(logado):
-    dados = {**DADOS, "estado": "stand_by", "data_inicio": "", "data_fim": ""}
+    dados = {
+        **DADOS,
+        "estado": "stand_by",
+        "data_inicio": "",
+        "data_fim": "",
+        "numero_de_dias": "5",
+    }
 
     logado.post(reverse("viagens:criar"), dados)
 
     viagem = Viagem.objects.get()
     assert (viagem.estado, viagem.data_inicio, viagem.data_fim) == ("stand_by", None, None)
+    assert viagem.numero_de_dias == 5
+
+
+def test_stand_by_trip_without_a_day_count_shows_an_error(logado):
+    dados = {**DADOS, "estado": "stand_by", "data_inicio": "", "data_fim": ""}
+
+    response = logado.post(reverse("viagens:criar"), dados)
+
+    assert response.status_code == 200
+    assert "Informe o número de dias da viagem." in response.content.decode()
+    assert not Viagem.objects.exists()
+
+
+def test_planning_trip_does_not_ask_for_a_day_count(logado):
+    html = logado.get(reverse("viagens:criar")).content.decode()
+
+    assert 'name="numero_de_dias"' not in html
 
 
 def test_planning_trip_without_dates_shows_errors_and_is_not_saved(logado):
@@ -135,15 +158,37 @@ def test_edit_form_has_no_state_field_and_shows_current_values(logado):
 
 
 def test_edit_stand_by_trip_does_not_require_dates(logado):
-    viagem = Viagem.objects.create(nome="Japão", estado=EstadoViagem.STAND_BY)
+    viagem = Viagem.objects.create(nome="Japão", estado=EstadoViagem.STAND_BY, numero_de_dias=7)
 
-    dados = {"nome": "Japão 2", "numero_de_pessoas": "2"}
+    dados = {"nome": "Japão 2", "numero_de_pessoas": "2", "numero_de_dias": "7"}
 
     response = logado.post(reverse("viagens:editar", args=[viagem.pk]), dados)
 
     assert response.status_code == 302
     viagem.refresh_from_db()
     assert viagem.nome == "Japão 2"
+
+
+def test_edit_form_of_a_stand_by_trip_asks_for_the_day_count(logado):
+    viagem = Viagem.objects.create(nome="Japão", estado=EstadoViagem.STAND_BY, numero_de_dias=7)
+
+    html = logado.get(reverse("viagens:editar", args=[viagem.pk])).content.decode()
+
+    assert 'name="numero_de_dias"' in html
+    assert 'value="7"' in html
+
+
+def test_edit_form_of_a_planning_trip_hides_the_day_count(logado):
+    viagem = Viagem.objects.create(
+        nome="Sul",
+        estado=EstadoViagem.PLANEJAMENTO,
+        data_inicio=date(2027, 3, 1),
+        data_fim=date(2027, 3, 10),
+    )
+
+    html = logado.get(reverse("viagens:editar", args=[viagem.pk])).content.decode()
+
+    assert 'name="numero_de_dias"' not in html
 
 
 def test_edit_unknown_trip_returns_404(logado):

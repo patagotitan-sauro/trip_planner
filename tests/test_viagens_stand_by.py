@@ -5,7 +5,6 @@ import pytest
 from django.urls import reverse
 
 from apps.despesas.models import Categoria, Despesa
-from apps.saldos.models import Saldo
 from apps.viagens.models import Destino, EstadoViagem, Viagem
 
 URL_STAND_BY = "/viagens/stand-by/"
@@ -92,22 +91,6 @@ def test_trip_total_sums_its_expenses(logado, categoria):
     _despesa(viagem, categoria, "50.50")
 
     assert "<td>R$ 150,50</td>" in _html(logado, reverse("viagens:inicio"))
-
-
-def test_trip_total_counts_the_balance_purchase_once(logado, categoria):
-    viagem = _viagem("Buenos Aires", pais="AR")
-    saldo = Saldo.objects.create(
-        viagem=viagem,
-        tipo="dinheiro",
-        moeda="ARS",
-        valor_restante=Decimal("420.00"),
-        custo_restante=Decimal("420.00"),
-    )
-    _despesa(viagem, categoria, "500.00", movimento_saldo="compra", saldo=saldo)
-    _despesa(viagem, categoria, "80.00", movimento_saldo="uso", saldo=saldo)
-    _despesa(viagem, categoria, "40.00")
-
-    assert "<td>R$ 540,00</td>" in _html(logado, reverse("viagens:inicio"))
 
 
 def test_stand_by_trip_shows_its_total(logado, categoria):

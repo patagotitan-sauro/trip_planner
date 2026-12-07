@@ -17,7 +17,7 @@ def _planejada(nome="Sul"):
 
 
 def _stand_by(nome="Japão"):
-    return Viagem.objects.create(nome=nome, estado=EstadoViagem.STAND_BY)
+    return Viagem.objects.create(nome=nome, estado=EstadoViagem.STAND_BY, numero_de_dias=5)
 
 
 def _detalhe(client, viagem):
@@ -106,15 +106,56 @@ def test_activity_name_is_required(logado):
     assert not viagem.atividades.exists()
 
 
-def test_activity_date_may_fall_outside_the_trip_dates(logado):
+def test_activity_date_outside_the_trip_period_is_rejected(logado):
     viagem = _planejada()
 
-    logado.post(
+    response = logado.post(
         reverse("viagens:criar_atividade", args=[viagem.pk]),
         {"data": "2030-05-05", "atividade": "Fora do período"},
     )
 
-    assert viagem.atividades.count() == 1
+    assert response.status_code == 200
+    assert "A data deve estar dentro do período da viagem." in response.content.decode()
+    assert not viagem.atividades.exists()
+
+
+def test_activity_date_on_the_first_and_last_day_of_the_trip_is_accepted(logado):
+    viagem = _planejada()
+    url = reverse("viagens:criar_atividade", args=[viagem.pk])
+
+    primeiro = logado.post(url, {"data": "2027-01-01", "atividade": "Chegada"})
+    ultimo = logado.post(url, {"data": "2027-01-10", "atividade": "Volta"})
+
+    assert (primeiro.status_code, ultimo.status_code) == (302, 302)
+    assert sorted(a.data for a in viagem.atividades.all()) == [
+        date(2027, 1, 1),
+        date(2027, 1, 10),
+    ]
+
+
+def test_activity_form_limits_the_date_field_to_the_trip_period(logado):
+    viagem = _planejada()
+
+    html = logado.get(reverse("viagens:criar_atividade", args=[viagem.pk])).content.decode()
+
+    assert 'min="2027-01-01"' in html
+    assert 'max="2027-01-10"' in html
+
+
+def test_editing_an_activity_also_checks_the_trip_period(logado):
+    viagem = _planejada()
+    atividade = AtividadeRoteiro.objects.create(
+        viagem=viagem, data=date(2027, 1, 2), atividade="Trilha"
+    )
+
+    response = logado.post(
+        reverse("viagens:editar_atividade", args=[viagem.pk, atividade.pk]),
+        {"data": "2027-02-02", "atividade": "Trilha"},
+    )
+
+    assert response.status_code == 200
+    atividade.refresh_from_db()
+    assert atividade.data == date(2027, 1, 2)
 
 
 def test_create_activity_on_a_stand_by_trip_uses_the_day_number(logado):
@@ -129,16 +170,43 @@ def test_create_activity_on_a_stand_by_trip_uses_the_day_number(logado):
     assert "Dia 2" in _detalhe(logado, viagem)
 
 
-def test_stand_by_activity_needs_a_day_of_one_or_more(logado):
+def test_stand_by_activity_day_is_chosen_from_the_trip_days(logado):
+    viagem = _stand_by()
+
+    html = logado.get(reverse("viagens:criar_atividade", args=[viagem.pk])).content.decode()
+
+    assert 'name="dia"' in html
+    assert html.count("<option") == 5
+    assert ">Dia 5<" in html
+    assert ">Dia 6<" not in html
+
+
+def test_stand_by_activity_needs_a_day(logado):
     viagem = _stand_by()
     url = reverse("viagens:criar_atividade", args=[viagem.pk])
 
-    sem_dia = logado.post(url, {"dia": "", "atividade": "X"})
-    dia_zero = logado.post(url, {"dia": "0", "atividade": "X"})
+    response = logado.post(url, {"dia": "", "atividade": "X"})
 
-    assert "Informe o número do dia." in sem_dia.content.decode()
-    assert "1 ou maior" in dia_zero.content.decode()
+    assert "Informe o número do dia." in response.content.decode()
     assert not viagem.atividades.exists()
+
+
+def test_stand_by_activity_day_above_the_trip_days_is_rejected(logado):
+    viagem = _stand_by()
+    url = reverse("viagens:criar_atividade", args=[viagem.pk])
+
+    response = logado.post(url, {"dia": "9", "atividade": "X"})
+
+    assert response.status_code == 200
+    assert not viagem.atividades.exists()
+
+
+def test_stand_by_trip_without_a_day_count_offers_no_day_options(logado):
+    viagem = Viagem.objects.create(nome="Antiga", estado=EstadoViagem.STAND_BY)
+
+    html = logado.get(reverse("viagens:criar_atividade", args=[viagem.pk])).content.decode()
+
+    assert "<option" not in html
 
 
 def test_detail_lists_the_itinerary_by_date_with_activities_in_time_order(logado):

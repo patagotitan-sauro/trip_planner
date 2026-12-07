@@ -17,6 +17,8 @@ class Viagem(models.Model):
     data_inicio = models.DateField(null=True, blank=True)
     data_fim = models.DateField(null=True, blank=True)
     numero_de_pessoas = models.PositiveSmallIntegerField(default=2)
+    # RN-31: a stand-by trip has no dates, so it declares how many days it would last.
+    numero_de_dias = models.PositiveSmallIntegerField(null=True, blank=True)
 
     class Meta:
         ordering = ["data_fim", "nome"]
@@ -35,6 +37,11 @@ class Viagem(models.Model):
                 | Q(data_fim__isnull=True)
                 | Q(data_fim__gte=F("data_inicio")),
                 name="viagem_fim_nao_antes_do_inicio",
+            ),
+            models.CheckConstraint(
+                condition=Q(numero_de_dias__isnull=True)
+                | Q(numero_de_dias__gte=1, numero_de_dias__lte=90),
+                name="viagem_numero_de_dias_de_1_a_90",
             ),
         ]
 

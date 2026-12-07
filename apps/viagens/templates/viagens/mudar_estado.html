@@ -20,12 +20,28 @@
   {% elif para == "concluida" %}
     <p>A viagem passa para <strong>Concluída</strong> e vai para o histórico. Uma viagem concluída não pode ser excluída, mas pode ser reaberta.</p>
     {% if saldos %}
-      <p>Os saldos que sobraram serão encerrados e lançados como gasto, sem contar o custo de novo. Depois disso, não recebem novas compras nem pagamentos:</p>
-      <ul>
-        {% for saldo in saldos %}
-          <li>{{ saldo }}: {{ saldo.valor_restante|floatformat:"2g" }} {{ saldo.moeda }}, custo de R$ {{ saldo.custo_restante|floatformat:"2g" }}</li>
-        {% endfor %}
-      </ul>
+      <p>Antes de concluir, gaste ou saque o saldo de moeda estrangeira que sobrou:</p>
+      <table>
+        <thead>
+          <tr>
+            <th>Saldo</th>
+            <th>Valor</th>
+            <th>Ações</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for conta in saldos %}
+            <tr>
+              <td>{{ conta.rotulo }} ({{ conta.moeda }})</td>
+              <td>{{ conta.saldo|floatformat:2 }} {{ conta.moeda }}</td>
+              <td>
+                <a href="{% url 'despesas:criar' viagem.pk %}?grupo_moeda={{ conta.tipo }}|{{ conta.moeda }}" role="button" class="outline">Novo gasto</a>
+                <a href="{% url 'despesas:sacar' viagem.pk conta.tipo conta.moeda %}" role="button" class="outline">Sacar o saldo</a>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
     {% endif %}
   {% elif viagem.estado == "stand_by" %}
     <p>A viagem volta para <strong>Em planejamento</strong>. Informe as datas de início e fim.</p>
@@ -48,7 +64,7 @@
       {% endfor %}
     {% endif %}
     <div role="group">
-      <button type="submit">Confirmar</button>
+      <button type="submit"{% if saldos %} disabled title="Gaste ou saque o saldo de moeda estrangeira antes de concluir"{% endif %}>Confirmar</button>
       <a href="{% url 'viagens:detalhe' viagem.pk %}" role="button" class="secondary outline">Cancelar</a>
     </div>
   </form>

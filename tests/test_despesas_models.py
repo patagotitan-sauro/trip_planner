@@ -5,7 +5,7 @@ from django.core.exceptions import ValidationError
 from django.db import IntegrityError, transaction
 from django.db.models import ProtectedError
 
-from apps.despesas.models import Categoria, Despesa
+from apps.despesas.models import Categoria, CompraDeMoeda, Despesa, TipoCompra
 from apps.viagens.models import AtividadeRoteiro, EstadoViagem, Viagem
 
 
@@ -90,3 +90,61 @@ def test_rate_keeps_eight_decimal_places(viagem: Viagem, categoria: Categoria) -
     despesa.refresh_from_db()
 
     assert despesa.cotacao == Decimal("5.12345678")
+
+
+def criar_compra(viagem: Viagem, **campos: object) -> CompraDeMoeda:
+    dados: dict[str, object] = {
+        "viagem": viagem,
+        "tipo": TipoCompra.CARTAO_PRE_PAGO,
+        "moeda": "USD",
+        "valor": Decimal("1000.00"),
+        "cotacao": Decimal("5.40"),
+        "valor_brl": Decimal("5400.00"),
+    }
+    dados.update(campos)
+    return CompraDeMoeda.objects.create(**dados)
+
+
+@pytest.mark.django_db
+def test_purchase_belongs_to_the_trip(viagem: Viagem) -> None:
+    compra = criar_compra(viagem)
+
+    assert list(viagem.compras_de_moeda.all()) == [compra]
+
+
+@pytest.mark.django_db
+def test_deleting_the_trip_deletes_its_purchases(viagem: Viagem) -> None:
+    criar_compra(viagem)
+
+    viagem.delete()
+
+    assert not CompraDeMoeda.objects.exists()
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize(
+    ("tipo", "forma"),
+    [
+        (TipoCompra.CARTAO_PRE_PAGO, "cartao_pre_pago"),
+        (TipoCompra.DINHEIRO, "dinheiro"),
+    ],
+)
+def test_purchase_payment_method_follows_its_type(
+    viagem: Viagem, tipo: TipoCompra, forma: str
+) -> None:
+    compra = criar_compra(viagem, tipo=tipo)
+
+    assert compra.forma_pagamento == forma
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("valor", [Decimal("0.00"), Decimal("-1.00")])
+def test_purchase_amount_must_be_positive(viagem: Viagem, valor: Decimal) -> None:
+    with pytest.raises(IntegrityError), transaction.atomic():
+        criar_compra(viagem, valor=valor)
+
+
+@pytest.mark.django_db
+def test_purchase_rate_must_be_positive(viagem: Viagem) -> None:
+    with pytest.raises(IntegrityError), transaction.atomic():
+        criar_compra(viagem, cotacao=Decimal("0.00"))

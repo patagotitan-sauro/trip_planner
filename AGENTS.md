@@ -4,15 +4,15 @@ This file tells any AI coding assistant (Claude Code, GitHub Copilot, Cursor, Co
 
 ## 1. Project overview
 
-A family web app to study possible trips and decide which one to take (destinations, day-by-day itinerary and expenses; there is no budget, no planned/realized split and no IOF), manage the expenses of the chosen trip (including allocation of prepaid card and cash balances), and keep a history of completed trips with their costs. Later phases may add shared expenses and reservation checklists.
+A family web app to study possible trips and decide which one to take (destinations, day-by-day itinerary and expenses; there is no budget and no IOF), manage the expenses of the chosen trip, and keep a history of completed trips with their costs. Later phases may add shared expenses and reservation checklists.
 
 - Stack: Python 3.12, Django 5.2 LTS, SQLite (WAL mode), server-rendered templates, Docker Compose, pytest.
-- Requirements and business rules live in `docs/especificacao.md`. Rules such as trip classification and balances are cited there as RN-xx; do not copy their values here. 
+- Requirements and business rules live in `docs/especificacao.md`. Rules such as trip classification are cited there as RN-xx; do not copy their values here. 
 - If the code and the specification disagree, do not silently pick one. Point out the difference and ask. 
 
 ## 2. Current state (update as the repo grows)
 
-Exists: `.gitignore`, `.editorconfig`, `requirements.txt`, `requirements-dev.txt`, `Dockerfile`, `docker/entrypoint.sh`, `.dockerignore`, `.env.example`, `compose.yaml`, `compose.override.yaml`, `Makefile`, the Django project (`manage.py`, `config/`, `apps/viagens/` and `apps/despesas/` with models, migrations, forms, views and templates, `apps/saldos/` (model, migrations, the purchase/load form, its edit and delete screens (`compras.py`) and the closing of balances at trip completion; the expense form pays with a balance), `apps/planejamento/` (the planning page: total spent per year; `totais.py` with the per-trip total helper; no models), `apps/contas/` (login and logout, no models), `templates/base.html`, `static/css/pico.min.css` (vendored Pico CSS 2.1.1), `static/css/app.css`, the one-time import command `importar_banco_antigo`, `servicos/` with `moeda.py`, `importacao_antiga.py`, `classificacao.py` and `viagens.py` (trip grouping, date and itinerary rules), `despesas.py` (BRL conversion, payment-method rules, totals), `saldos.py` (balance rules: average cost, use, closing, when a purchase can change), `planejamento.py` (trip total with the unallocated balance, yearly totals), `cotacao.py` (rate suggestion rule), `servicos/integracoes/` (`cotacao.py` interface, `frankfurter.py` client), `tests/`), `ruff.toml`, `pytest.ini`, `scripts/check_money_floats.py`, `scripts/backup.sh`, `scripts/restore.sh`, `.pre-commit-config.yaml`, `docs/project-files.md`, `docs/especificacao.md`, `make lint` / `make test` / `make check`, `tests/test_settings.py` (settings smoke tests), `tests/test_contas.py` (login-required and login/logout tests), `tests/conftest.py`, `tests/test_viagens_models.py` and `tests/test_despesas_models.py` (model tests), `tests/test_moeda.py`, `tests/test_classificacao.py`, `tests/test_importacao_antiga.py` and `tests/test_importar_banco_antigo.py` (conversion and import tests), `tests/test_migracao_gasto_sem_iof.py` (data migration that removed IOF and planned reservations), `.github/workflows/ci.yml` (runs `make check` on push and pull request), `.github/skills/`, `.github/agents/` (skills and agent roles), `.vscode/`, `.devcontainer/`.
+Exists: `.gitignore`, `.editorconfig`, `requirements.txt`, `requirements-dev.txt`, `Dockerfile`, `docker/entrypoint.sh`, `.dockerignore`, `.env.example`, `compose.yaml`, `compose.override.yaml`, `Makefile`, the Django project (`manage.py`, `config/`, `apps/viagens/` and `apps/despesas/` with models, migrations, forms, views and templates, `apps/planejamento/` (the planning page: total spent per year; `totais.py` with the per-trip total helper; no models), `apps/contas/` (login and logout, no models), `apps/saldos/` (kept only as a migration-only shell so the historical migrations that reference `saldos.Saldo` stay loadable; the balances feature itself was removed), `templates/base.html`, `static/css/pico.min.css` (vendored Pico CSS 2.1.1), `static/css/app.css`, `static/js/despesa_formulario.js` (shows or hides the optional expense fields), the one-time import command `importar_banco_antigo`, `servicos/` with `moeda.py` (conversion and the currency list of the expense form), `importacao_antiga.py`, `classificacao.py` and `viagens.py` (trip grouping, date and itinerary rules), `despesas.py` (BRL conversion, payment-method rules, foreign-currency purchase and withdrawal rules, consolidation by type and currency with the running-balance statement, the group average and the proportional allocation of the BRL value, totals), `planejamento.py` (trip total, yearly totals, totals per category and per situation), `cotacao.py` (rate suggestion rule), `servicos/integracoes/` (`cotacao.py` interface, `frankfurter.py` client), `tests/`), `ruff.toml`, `pytest.ini`, `scripts/check_money_floats.py`, `scripts/backup.sh`, `scripts/restore.sh`, `.pre-commit-config.yaml`, `docs/project-files.md`, `docs/especificacao.md`, `make lint` / `make test` / `make check`, `tests/test_settings.py` (settings smoke tests), `tests/test_contas.py` (login-required and login/logout tests), `tests/conftest.py`, `tests/test_viagens_models.py` and `tests/test_despesas_models.py` (model tests), `tests/test_moeda.py`, `tests/test_classificacao.py`, `tests/test_importacao_antiga.py` and `tests/test_importar_banco_antigo.py` (conversion and import tests), `tests/test_migracao_gasto_sem_iof.py` (data migration that removed IOF, planned reservations and balances), `tests/test_compras_de_moeda.py` (foreign-currency purchase and statement tests), `tests/test_saque_de_moeda.py` (withdrawal of the leftover currency), `tests/test_viagens_conclusao_bloqueada.py` (completion blocked by planned expenses and by leftover currency), `.github/workflows/ci.yml` (runs `make check` on push and pull request), `.github/skills/`, `.github/agents/` (skills and agent roles), `.vscode/`, `.devcontainer/`.
 
 Not created yet: the production setup. Do not assume it exists or run commands that depend on it.
 
@@ -64,7 +64,7 @@ Backup and restore exist (`make backup`, `make restore FILE=...`). Do not assume
 
 - User-facing text (labels, messages, templates): Brazilian Portuguese.
 - Code identifiers, comments, docstrings, commit messages: English.
-- Domain terms from the specification keep their spelling, for example the planned Django app names (`contas` for login only, `viagens`, `planejamento`, `despesas`, `saldos`, `relatorios`).
+- Domain terms from the specification keep their spelling, for example the planned Django app names (`contas` for login only, `viagens`, `planejamento`, `despesas`, `relatorios`).
 - Follow PEP 8 and use type hints on new functions.
 
 ## 7. Architecture (planned)
@@ -74,7 +74,7 @@ Four layers; dependencies point one way (presentation -> services -> models and 
 | Layer | Where | Responsibility |
 |---|---|---|
 | Presentation | `apps/*/views.py`, `forms.py`, `templates/` | HTTP, forms, rendering. Thin, no business rules |
-| Services | `servicos/` | Business rules: money, conversion, splitting, balance allocation, trip comparison, history totals. Pure Python, no HTTP |
+| Services | `servicos/` | Business rules: money, conversion, splitting, trip comparison, history totals. Pure Python, no HTTP |
 | Models | `apps/*/models.py` | Entities and persistence |
 | Integrations | `servicos/integracoes/` | External APIs behind an interface. Exchange-rate suggestion: Frankfurter (`api.frankfurter.dev`), no API key |
 
@@ -124,7 +124,6 @@ pytest and pytest-django are in the dev image and configured in `pytest.ini` (te
 - Split amounts so the parts add up exactly to the total, with leftover cents in a fixed, documented order.
 - Store timestamps in UTC; display in `America/Sao_Paulo`.
 - Exchange rates need more precision than amounts (for example 8 decimal places).
-- Balance allocation follows RN-14, RN-16, RN-17 and RN-22 in the spec. Keep the calculation in one service function and test it.
 - Open decisions (spec section 6): confirm the proposals there before implementing the rules they affect.
 
 ## 12. Database (SQLite)

@@ -6,19 +6,25 @@ from django.http import HttpRequest, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
+from apps.despesas.compras import contas_da_viagem, resumo_do_grupo
 from apps.planejamento.totais import total_gasto
-from apps.saldos.encerramento import encerrar_saldos, saldos_a_encerrar
 from servicos.classificacao import classificar_viagem
-from servicos.despesas import EFETIVO, PLANEJADO
-from servicos.planejamento import totais_por_ano, total_por_situacao
+from servicos.despesas import EFETIVO, PLANEJADO, saldos_a_alocar
+from servicos.planejamento import (
+    totais_por_ano,
+    totais_por_categoria_e_situacao,
+    total_por_situacao,
+)
 from servicos.viagens import (
     CONCLUIDA,
     PLANEJAMENTO,
     STAND_BY,
     agrupar_roteiro,
     agrupar_viagens,
+    dias_da_viagem,
     estados_de_destino,
     motivo_de_bloqueio_da_conclusao,
+    motivo_de_bloqueio_por_saldo,
     nova_posicao_da_atividade,
     pode_excluir_viagem,
 )
@@ -53,6 +59,10 @@ def _viagens_da_lista(tipo: str, queryset) -> list[Viagem]:
     for viagem in queryset.prefetch_related("destinos", "despesas"):
         viagem.tipo = _tipo_da_viagem(viagem)
         viagem.total = total_gasto(viagem)
+        # RN-42: the list shows how many days the trip lasts.
+        viagem.dias = dias_da_viagem(
+            viagem.estado, viagem.data_inicio, viagem.data_fim, viagem.numero_de_dias
+        )
         if tipo and viagem.tipo != tipo:
             continue
         viagens.append(viagem)
@@ -117,7 +127,8 @@ def editar(request: HttpRequest, pk: int) -> HttpResponse:
 
 def detalhe(request: HttpRequest, pk: int) -> HttpResponse:
     viagem = get_object_or_404(
-        Viagem.objects.prefetch_related("destinos", "atividades", "despesas"), pk=pk
+        Viagem.objects.prefetch_related("destinos", "atividades", "despesas", "compras_de_moeda"),
+        pk=pk,
     )
     form = DestinoForm(request.POST if request.method == "POST" else None)
     if form.is_valid():
@@ -134,8 +145,17 @@ def detalhe(request: HttpRequest, pk: int) -> HttpResponse:
         "total_da_viagem": total_gasto(viagem),
         "total_efetivo": por_situacao[EFETIVO],
         "total_planejado": por_situacao[PLANEJADO],
-        "despesas_efetivas": [d for d in despesas if d.situacao == EFETIVO],
-        "despesas_planejadas": [d for d in despesas if d.situacao == PLANEJADO],
+        # RN-45: the expenses of the trip grouped by category, from the largest total to the
+        # smallest, with the effective and the planned total of each category.
+        "por_categoria": totais_por_categoria_e_situacao(
+            (despesa.categoria.nome, despesa.situacao, despesa.valor_brl) for despesa in despesas
+        ),
+        # RN-44: each group carries the BRL closing (spent, withdrawn, left), so the trip
+        # page shows the same allocation as the statement.
+        "contas_de_moeda": [
+            {"conta": conta, "resumo": resumo_do_grupo(viagem, conta)}
+            for conta in contas_da_viagem(viagem)
+        ],
         "roteiro": agrupar_roteiro(list(viagem.atividades.all()), viagem.estado),
         "pode_excluir": pode_excluir_viagem(viagem.estado),
         "acoes": [
@@ -169,15 +189,18 @@ def _aplicar_mudanca_de_estado(viagem: Viagem, para: str, datas: dict | None) ->
     de = viagem.estado
     referencia = viagem.data_inicio
     if para == STAND_BY:
+        # RN-31: the dates are cleared, so the day count they implied is kept instead.
+        viagem.numero_de_dias = dias_da_viagem(
+            de, viagem.data_inicio, viagem.data_fim, viagem.numero_de_dias
+        )
         viagem.data_inicio = viagem.data_fim = None
     elif de == STAND_BY:
         viagem.data_inicio, viagem.data_fim = datas["data_inicio"], datas["data_fim"]
         referencia = viagem.data_inicio
+        # The dates now define the length, so the declared count is no longer needed.
+        viagem.numero_de_dias = None
     viagem.estado = para
     viagem.save()
-
-    if para == CONCLUIDA:
-        encerrar_saldos(viagem)
 
     if STAND_BY in (de, para):
         atividades = list(viagem.atividades.all())
@@ -194,12 +217,17 @@ def mudar_estado(request: HttpRequest, pk: int, para: str) -> HttpResponse:
         messages.error(request, "Essa mudança de situação não é permitida.")
         return redirect("viagens:detalhe", pk=pk)
 
-    # RN-27: the block is checked here too, so a direct POST cannot skip the screen.
+    # RN-27/RN-43: the blocks are checked here too, so a direct POST cannot skip the screen.
+    # RN-43: with a leftover balance the screen opens anyway, so it can offer the allocation.
+    bloqueio = None
+    saldos = []
     if para == CONCLUIDA:
         bloqueio = motivo_de_bloqueio_da_conclusao(
             viagem.despesas.filter(situacao=PLANEJADO).count()
         )
-        if bloqueio:
+        saldos = saldos_a_alocar(contas_da_viagem(viagem))
+        bloqueio = bloqueio or motivo_de_bloqueio_por_saldo(len(saldos))
+        if bloqueio and (request.method == "POST" or not saldos):
             messages.error(request, bloqueio)
             return redirect("viagens:detalhe", pk=pk)
 
@@ -232,7 +260,7 @@ def mudar_estado(request: HttpRequest, pk: int, para: str) -> HttpResponse:
         "form": form,
         "convertidas": convertidas,
         "mantidas": mantidas,
-        "saldos": saldos_a_encerrar(viagem) if para == CONCLUIDA else [],
+        "saldos": saldos,
     }
     return render(request, "viagens/mudar_estado.html", contexto)
 
