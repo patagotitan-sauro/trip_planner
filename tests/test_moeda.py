@@ -2,7 +2,14 @@ from decimal import Decimal
 
 import pytest
 
-from servicos.moeda import converter_para_brl, cotacao_brl, valor_em_brl
+from servicos.moeda import (
+    MOEDAS_SUGERIDAS,
+    converter_para_brl,
+    cotacao_brl,
+    moedas_para_escolha,
+    rotulo_da_moeda,
+    valor_em_brl,
+)
 
 
 def test_converter_multiplies_by_the_brl_rate_per_unit() -> None:
@@ -31,3 +38,60 @@ def test_rate_must_be_positive() -> None:
         valor_em_brl(Decimal("10"), Decimal("0"))
     with pytest.raises(ValueError, match="positiva"):
         cotacao_brl(Decimal("-1"))
+
+
+def test_suggested_currencies_start_with_the_owner_order() -> None:
+    # The first seven come from the owner's order (RN-36); the southern neighbours were added
+    # later, at the end, so the original order does not change.
+    assert [codigo for codigo, _ in MOEDAS_SUGERIDAS] == [
+        "USD",
+        "EUR",
+        "ARS",
+        "ZAR",
+        "BRL",
+        "MXN",
+        "GBP",
+        "UYU",
+        "CLP",
+        "PEN",
+    ]
+
+
+def test_currency_choices_keep_the_suggested_order() -> None:
+    escolhas = moedas_para_escolha()
+
+    assert [codigo for codigo, _ in escolhas] == [codigo for codigo, _ in MOEDAS_SUGERIDAS]
+
+
+def test_currency_choices_add_the_currencies_in_use_after_the_suggested_ones() -> None:
+    escolhas = moedas_para_escolha(["JPY", "USD", "CHF"])
+
+    assert [codigo for codigo, _ in escolhas] == [
+        "USD",
+        "EUR",
+        "ARS",
+        "ZAR",
+        "BRL",
+        "MXN",
+        "GBP",
+        "UYU",
+        "CLP",
+        "PEN",
+        "CHF",
+        "JPY",
+    ]
+
+
+def test_currency_choices_ignore_an_empty_code() -> None:
+    assert [codigo for codigo, _ in moedas_para_escolha([""])] == [
+        codigo for codigo, _ in MOEDAS_SUGERIDAS
+    ]
+
+
+def test_currency_label_names_the_suggested_currencies() -> None:
+    assert rotulo_da_moeda("USD") == "USD — Dólar americano"
+    assert rotulo_da_moeda("BRL") == "BRL — Real"
+
+
+def test_currency_label_of_an_unknown_currency_is_the_code() -> None:
+    assert rotulo_da_moeda("JPY") == "JPY"

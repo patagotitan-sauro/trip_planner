@@ -20,9 +20,7 @@
 <p>
   <a href="{% url 'viagens:editar' viagem.pk %}" role="button" class="outline">Editar viagem</a>
   <a href="{% url 'viagens:inicio' %}" role="button" class="secondary outline">Voltar</a>
-  {% if pode_excluir %}
-    <a href="{% url 'viagens:excluir' viagem.pk %}" role="button" class="perigo">Excluir viagem</a>
-  {% endif %}
+  <a href="{% url 'viagens:criar_atividade' viagem.pk %}" role="button" class="outline">Acrescentar atividade</a>
 </p>
 
 {% if acoes %}
@@ -30,6 +28,9 @@
   {% for para, rotulo in acoes %}
     <a href="{% url 'viagens:mudar_estado' viagem.pk para %}" role="button" class="outline">{{ rotulo }}</a>
   {% endfor %}
+  {% if pode_excluir %}
+    <a href="{% url 'viagens:excluir' viagem.pk %}" role="button" class="perigo">Excluir viagem</a>
+  {% endif %}
 </p>
 {% endif %}
 
@@ -52,20 +53,22 @@
 
   <div class="grid">
     <article>
-      <header><strong>Planejados</strong> <small>{{ despesas_planejadas|length }} itens</small></header>
-      {% for despesa in despesas_planejadas %}
-        <p>{{ despesa.descricao }} <span style="float: right">R$ {{ despesa.valor_brl|floatformat:"2g" }}</span></p>
-      {% empty %}
-        <p><small>Nenhum gasto planejado ainda.</small></p>
+      <header><strong>Efetivos</strong></header>
+      {% for grupo in por_categoria %}
+        {% if grupo.efetivo %}
+          <p>{{ grupo.categoria }} <span style="float: right">R$ {{ grupo.efetivo|floatformat:"2g" }}</span></p>
+        {% endif %}
       {% endfor %}
+      {% if total_efetivo == 0 %}<p role="alert">Nenhum gasto efetivo ainda.</p>{% endif %}
     </article>
     <article>
-      <header><strong>Efetivos</strong> <small>{{ despesas_efetivas|length }} itens</small></header>
-      {% for despesa in despesas_efetivas %}
-        <p>{{ despesa.descricao }} <span style="float: right">R$ {{ despesa.valor_brl|floatformat:"2g" }}</span></p>
-      {% empty %}
-        <p><small>Nenhum gasto efetivo ainda.</small></p>
+      <header><strong>Planejados</strong></header>
+      {% for grupo in por_categoria %}
+        {% if grupo.planejado %}
+          <p>{{ grupo.categoria }} <span style="float: right">R$ {{ grupo.planejado|floatformat:"2g" }}</span></p>
+        {% endif %}
       {% endfor %}
+      {% if total_planejado == 0 %}<p role="alert">Nenhum gasto planejado ainda.</p>{% endif %}
     </article>
   </div>
 
@@ -73,6 +76,59 @@
     <a href="{% url 'despesas:lista' viagem.pk %}" role="button">Ver gastos</a>
     <a href="{% url 'despesas:criar' viagem.pk %}" role="button" class="outline">Novo gasto</a>
   </div>
+</section>
+
+<section>
+  <h2>Moeda estrangeira</h2>
+  <p><small>Compras de moeda estrangeira (cartão pré-pago ou dinheiro) não entram no total da viagem: são uma troca de dinheiro. O total conta os gastos pagos com elas.</small></p>
+
+  {% if contas_de_moeda %}
+    <div class="overflow-auto">
+      <table>
+        <thead>
+          <tr>
+            <th>Tipo</th>
+            <th>Moeda</th>
+            <th>Média (R$)</th>
+            <th>Comprado</th>
+            <th>Gasto</th>
+            <th>Sacado</th>
+            <th>Saldo</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for grupo in contas_de_moeda %}
+          <tr>
+            <td>{{ grupo.conta.rotulo }}</td>
+            <td>{{ grupo.conta.moeda }}</td>
+            <td>{% if grupo.resumo.media %}R$ {{ grupo.resumo.media|floatformat:"4" }}{% endif %}</td>
+            <td>
+              {{ grupo.conta.comprado|floatformat:"2g" }} {{ grupo.conta.moeda }}
+              <br><small>R$ {{ grupo.resumo.comprado_brl|floatformat:"2g" }}</small>
+            </td>
+            <td>
+              {{ grupo.conta.gasto|floatformat:"2g" }} {{ grupo.conta.moeda }}
+              <br><small>R$ {{ grupo.resumo.gasto_brl|floatformat:"2g" }}</small>
+            </td>
+            <td>
+              {{ grupo.conta.sacado|floatformat:"2g" }} {{ grupo.conta.moeda }}
+              <br><small>R$ {{ grupo.resumo.sacado_brl|floatformat:"2g" }}</small>
+            </td>
+            <td>
+              {{ grupo.conta.saldo|floatformat:"2g" }} {{ grupo.conta.moeda }}
+              <br><small>R$ {{ grupo.resumo.sobra_brl|floatformat:"2g" }}</small>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <p>Nenhuma compra de moeda estrangeira ainda.</p>
+  {% endif %}
+
+  <a href="{% url 'despesas:criar_compra' viagem.pk %}" role="button" class="outline">Nova compra</a>
+  <a href="{% url 'despesas:extrato' viagem.pk %}" role="button" class="secondary outline">Ver extrato</a>
 </section>
 
 <section>
@@ -144,7 +200,5 @@
   {% empty %}
     <p>Nenhuma atividade ainda.</p>
   {% endfor %}
-
-  <a href="{% url 'viagens:criar_atividade' viagem.pk %}" role="button" class="outline">Acrescentar atividade</a>
 </section>
 {% endblock %}

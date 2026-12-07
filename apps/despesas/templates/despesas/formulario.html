@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load static %}
 
 {% block titulo %}{{ titulo }} - Planejador de Viagens{% endblock %}
 
@@ -13,17 +14,21 @@
   {% if voltar %}<input type="hidden" name="voltar" value="{{ voltar }}">{% endif %}
   {% for erro in form.non_field_errors %}<p role="alert"><small>{{ erro }}</small></p>{% endfor %}
   {% for campo in form %}
-    <label>
+    <label
+      {% if campo.name == "forma_pagamento" and not visiveis.forma_pagamento %}hidden{% endif %}
+      {% if campo.name == "cotacao" and not visiveis.cotacao %}hidden{% endif %}
+      {% if campo.name == "grupo_de_moeda" and not visiveis.grupo_de_moeda %}hidden{% endif %}
+    >
       {{ campo.label }}
       {{ campo }}
       {% for erro in campo.errors %}<small>{{ erro }}</small>{% endfor %}
       {% if campo.help_text %}<small>{{ campo.help_text }}</small>{% endif %}
     </label>
   {% endfor %}
-  <p><small>"Sugerir cotação" busca no Frankfurter a cotação do dia do gasto (ou a mais recente, sem data) e preenche o campo; você pode editá-la antes de salvar.</small></p>
+  <p id="ajuda-sugerir-cotacao"{% if not visiveis.cotacao %} hidden{% endif %}><small>"Sugerir cotação" busca no Frankfurter a cotação do dia do gasto (ou a mais recente, sem data) e preenche o campo; você pode editá-la antes de salvar.</small></p>
   <div role="group">
     <button type="submit">Salvar</button>
-    <button type="submit" name="sugerir_cotacao" value="1" class="secondary outline">Sugerir cotação</button>
+    <button type="submit" name="sugerir_cotacao" value="1" class="secondary outline" id="botao-sugerir-cotacao"{% if not visiveis.cotacao %} hidden{% endif %}>Sugerir cotação</button>
     {% if voltar %}
       <a href="{% url 'viagens:detalhe' viagem.pk %}" role="button" class="secondary outline">Cancelar</a>
     {% else %}
@@ -31,4 +36,6 @@
     {% endif %}
   </div>
 </form>
+
+<script src="{% static 'js/despesa_formulario.js' %}"></script>
 {% endblock %}

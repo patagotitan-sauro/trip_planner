@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+
+{% block titulo %}Sacar saldo de moeda estrangeira - Planejador de Viagens{% endblock %}
+
+{% block conteudo %}
+<hgroup>
+  <h1>Sacar o saldo</h1>
+  <p>{{ viagem.nome }}</p>
+</hgroup>
+
+<article>
+  <p>
+    Saldo disponível em <strong>{{ chave.1 }}</strong>: <strong>{{ saldo|floatformat:"2g" }} {{ chave.1 }}</strong>.
+  </p>
+  <form method="post" novalidate>
+    {% csrf_token %}
+    {% for erro in form.non_field_errors %}<p role="alert"><small>{{ erro }}</small></p>{% endfor %}
+    {% for campo in form %}
+      <label>
+        {{ campo.label }}
+        {{ campo }}
+        {% for erro in campo.errors %}<small>{{ erro }}</small>{% endfor %}
+        {% if campo.help_text %}<small>{{ campo.help_text }}</small>{% endif %}
+      </label>
+    {% endfor %}
+    <p><small>O saque é a moeda estrangeira voltando para o seu bolso: ele não entra no total da viagem. Ele sai do saldo deste grupo, então a viagem pode ser concluída. Só o valor na moeda estrangeira importa aqui, por isso a cotação não é pedida.</small></p>
+    <div role="group">
+      <button type="submit">Confirmar saque</button>
+      <a href="{% url 'viagens:detalhe' viagem.pk %}" role="button" class="secondary outline">Cancelar</a>
+    </div>
+  </form>
+</article>
+{% endblock %}

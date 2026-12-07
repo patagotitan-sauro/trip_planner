@@ -1,0 +1,110 @@
+{% extends "base.html" %}
+
+{% block titulo %}Moeda estrangeira de {{ viagem.nome }} - Planejador de Viagens{% endblock %}
+
+{% block conteudo %}
+<hgroup>
+  <h1>Moeda estrangeira</h1>
+  <p>{{ viagem.nome }}</p>
+</hgroup>
+
+<p>
+  <a href="{% url 'despesas:criar_compra' viagem.pk %}" role="button" class="outline">Nova compra</a>
+  <a href="{% url 'viagens:detalhe' viagem.pk %}" role="button" class="secondary outline">Voltar à viagem</a>
+</p>
+
+<p><small>As compras de moeda estrangeira não entram no total da viagem: são uma troca de dinheiro. O total conta os gastos pagos com elas.</small></p>
+
+{% for grupo in grupos %}
+  <section>
+    <h2>{{ grupo.conta.rotulo }} · {{ grupo.conta.moeda }}</h2>
+    <p>
+      Comprado: <strong>{{ grupo.conta.comprado|floatformat:"2g" }} {{ grupo.conta.moeda }}</strong>
+      = R$ {{ grupo.resumo.comprado_brl|floatformat:"2g" }}
+      · Gasto: <strong>{{ grupo.conta.gasto|floatformat:"2g" }} {{ grupo.conta.moeda }}</strong>
+      = R$ {{ grupo.resumo.gasto_brl|floatformat:"2g" }}
+      · Sacado: <strong>{{ grupo.conta.sacado|floatformat:"2g" }} {{ grupo.conta.moeda }}</strong>
+      = R$ {{ grupo.resumo.sacado_brl|floatformat:"2g" }}
+      · Saldo: <strong>{{ grupo.conta.saldo|floatformat:"2g" }} {{ grupo.conta.moeda }}</strong>
+      = R$ {{ grupo.resumo.sobra_brl|floatformat:"2g" }}
+    </p>
+    {% if grupo.resumo.media %}
+      <p><small>Média do grupo (R$ por unidade da moeda): <strong>{{ grupo.resumo.media|floatformat:"4" }}</strong>. É essa média que rateia o valor em reais de cada gasto e de cada saque, proporcionalmente às unidades gastas; o que sobra fica com o saldo.</small></p>
+    {% endif %}
+
+    <h3>Compras</h3>
+    <div class="overflow-auto">
+      <table>
+        <thead>
+          <tr>
+            <th>Data</th>
+            <th>Valor</th>
+            <th>Cotação</th>
+            <th>Em reais</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for compra in grupo.compras %}
+          <tr>
+            <td>{% if compra.data %}{{ compra.data|date:"d/m/Y" }}{% endif %}</td>
+            <td>{{ compra.valor|floatformat:"2g" }} {{ compra.moeda }}</td>
+            <td>{{ compra.cotacao|floatformat:"4" }}</td>
+            <td>R$ {{ compra.valor_brl|floatformat:"2g" }}</td>
+            <td>
+              <a href="{% url 'despesas:editar_compra' viagem.pk compra.pk %}">Editar</a>
+              ·
+              <a href="{% url 'despesas:excluir_compra' viagem.pk compra.pk %}">Excluir</a>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    <h3>Conta corrente</h3>
+    <div class="overflow-auto">
+      <table>
+        <thead>
+          <tr>
+            <th>Data</th>
+            <th>Descrição</th>
+            <th>Entradas</th>
+            <th>Saídas</th>
+            <th>Saldo</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for linha in grupo.conta.linhas %}
+          <tr>
+            <td>{% if linha.data %}{{ linha.data|date:"d/m/Y" }}{% endif %}</td>
+            <td>
+              {{ linha.descricao }}
+              {% if linha.planejado %}<mark>Planejado</mark>{% endif %}
+              {% if linha.saque_id %}<mark>Saque</mark>{% endif %}
+            </td>
+            <td>{% if linha.entrada %}{{ linha.entrada|floatformat:"2g" }}{% endif %}</td>
+            <td>{% if linha.saida %}{{ linha.saida|floatformat:"2g" }}{% endif %}</td>
+            <td>{{ linha.saldo|floatformat:"2g" }}</td>
+            <td>
+              {% if linha.saque_id %}
+                <a href="{% url 'despesas:excluir_saque' viagem.pk linha.saque_id %}">Excluir</a>
+              {% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    {% if grupo.conta.saldo > 0 %}
+      <p>
+        <a href="{% url 'despesas:sacar' viagem.pk grupo.conta.tipo grupo.conta.moeda %}" role="button" class="outline">Sacar o saldo</a>
+      </p>
+    {% endif %}
+  </section>
+{% empty %}
+  <p>Nenhuma compra de moeda estrangeira ainda.</p>
+{% endfor %}
+{% endblock %}

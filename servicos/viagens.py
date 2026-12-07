@@ -112,6 +112,13 @@ def motivo_de_bloqueio_da_conclusao(gastos_planejados: int) -> str | None:
     return None
 
 
+def motivo_de_bloqueio_por_saldo(saldos: int) -> str | None:
+    """RN-43: a trip cannot be completed while it still holds foreign currency."""
+    if saldos:
+        return "Gaste ou saque o saldo de moeda estrangeira antes de concluir a viagem."
+    return None
+
+
 def pode_excluir_viagem(estado: str) -> bool:
     """RN-06: completed trips stay in the history; the others can be deleted."""
     return estado in (STAND_BY, PLANEJAMENTO)

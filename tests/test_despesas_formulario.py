@@ -1,10 +1,11 @@
+import re
 from datetime import date
 from decimal import Decimal
 
 import pytest
 from django.urls import reverse
 
-from apps.despesas.models import Categoria, Despesa
+from apps.despesas.models import Categoria, CompraDeMoeda, Despesa, TipoCompra
 from apps.viagens.models import AtividadeRoteiro, EstadoViagem, Viagem
 from servicos.integracoes.cotacao import CotacaoIndisponivel
 
@@ -40,6 +41,18 @@ def _criar(client, viagem, dados):
     return client.post(reverse("despesas:criar", args=[viagem.pk]), dados)
 
 
+def _compra_de_moeda(viagem, *, moeda="USD"):
+    """A purchase of foreign currency, so the trip has a group with a balance."""
+    return CompraDeMoeda.objects.create(
+        viagem=viagem,
+        tipo=TipoCompra.CARTAO_PRE_PAGO,
+        moeda=moeda,
+        valor=Decimal("1000.00"),
+        cotacao=Decimal("5.40"),
+        valor_brl=Decimal("5400.00"),
+    )
+
+
 def test_form_asks_for_brl_by_default_and_has_situation_but_no_iof_fields(logado, viagem):
     html = logado.get(reverse("despesas:criar", args=[viagem.pk])).content.decode()
 
@@ -48,6 +61,238 @@ def test_form_asks_for_brl_by_default_and_has_situation_but_no_iof_fields(logado
     assert 'name="situacao"' in html
     for campo in ("cancelavel", "IOF"):
         assert campo not in html
+
+
+def _rotulo_oculto(html, campo):
+    """The label of a field, to check whether the server marked it hidden."""
+    trecho = html[: html.index(f'name="{campo}"')]
+    return "hidden" in trecho[trecho.rindex("<label") :]
+
+
+def test_brl_hides_the_rate_and_the_foreign_currency_balance(logado, viagem):
+    html = logado.get(reverse("despesas:criar", args=[viagem.pk])).content.decode()
+
+    assert _rotulo_oculto(html, "cotacao")
+    assert _rotulo_oculto(html, "grupo_de_moeda")
+
+
+def test_foreign_currency_shows_the_rate_but_not_the_balance_without_a_card_or_cash(
+    logado, viagem, categoria
+):
+    # An invalid amount makes the form come back with what the user chose.
+    html = _criar(
+        logado,
+        viagem,
+        _dados(
+            categoria,
+            moeda="USD",
+            cotacao="5",
+            forma_pagamento="cartao_credito",
+            valor_original="-1",
+        ),
+    ).content.decode()
+
+    assert not _rotulo_oculto(html, "cotacao")
+    assert _rotulo_oculto(html, "grupo_de_moeda")
+
+
+def test_foreign_currency_with_card_or_cash_shows_the_balance(logado, viagem, categoria):
+    _compra_de_moeda(viagem, moeda="USD")
+
+    html = _criar(
+        logado,
+        viagem,
+        _dados(
+            categoria, moeda="USD", cotacao="5", forma_pagamento="dinheiro", valor_original="-1"
+        ),
+    ).content.decode()
+
+    assert not _rotulo_oculto(html, "cotacao")
+    assert not _rotulo_oculto(html, "grupo_de_moeda")
+
+
+def test_foreign_currency_without_a_group_keeps_the_balance_hidden(logado, viagem, categoria):
+    html = _criar(
+        logado,
+        viagem,
+        _dados(
+            categoria, moeda="USD", cotacao="5", forma_pagamento="dinheiro", valor_original="-1"
+        ),
+    ).content.decode()
+
+    assert not _rotulo_oculto(html, "cotacao")
+    assert _rotulo_oculto(html, "grupo_de_moeda")
+
+
+def test_choosing_the_balance_hides_the_rate(logado, viagem, categoria):
+    """RN-39: the rate comes from the group, so the field is not shown."""
+    _compra_de_moeda(viagem, moeda="USD")
+
+    html = _criar(
+        logado,
+        viagem,
+        _dados(
+            categoria,
+            moeda="USD",
+            cotacao="5",
+            forma_pagamento="dinheiro",
+            grupo_de_moeda="cartao_pre_pago|USD",
+            valor_original="-1",
+        ),
+    ).content.decode()
+
+    assert _rotulo_oculto(html, "cotacao")
+    assert not _rotulo_oculto(html, "grupo_de_moeda")
+
+
+def test_rate_comes_back_when_the_balance_is_cleared(logado, viagem, categoria):
+    _compra_de_moeda(viagem, moeda="USD")
+
+    html = _criar(
+        logado,
+        viagem,
+        _dados(
+            categoria,
+            moeda="USD",
+            cotacao="5",
+            forma_pagamento="dinheiro",
+            grupo_de_moeda="",
+            valor_original="-1",
+        ),
+    ).content.decode()
+
+    assert not _rotulo_oculto(html, "cotacao")
+
+
+def test_rate_field_comes_after_the_payment_method(logado, viagem):
+    html = logado.get(reverse("despesas:criar", args=[viagem.pk])).content.decode()
+
+    assert html.index('name="forma_pagamento"') < html.index('name="cotacao"')
+
+
+def _botao_sugerir_oculto(html):
+    botao = re.search(r'<button[^>]*name="sugerir_cotacao"[^>]*>', html)
+    return botao is not None and "hidden" in botao.group(0)
+
+
+def test_suggest_rate_button_is_hidden_for_brl(logado, viagem):
+    """RN-40: the suggestion only makes sense when the rate is asked."""
+    html = logado.get(reverse("despesas:criar", args=[viagem.pk])).content.decode()
+
+    assert _botao_sugerir_oculto(html)
+
+
+def test_suggest_rate_button_shows_for_a_foreign_currency(logado, viagem, categoria):
+    html = _criar(
+        logado,
+        viagem,
+        _dados(
+            categoria,
+            moeda="USD",
+            cotacao="5",
+            forma_pagamento="cartao_credito",
+            valor_original="-1",
+        ),
+    ).content.decode()
+
+    assert not _botao_sugerir_oculto(html)
+
+
+def test_suggest_rate_button_is_hidden_when_the_balance_pays(logado, viagem, categoria):
+    _compra_de_moeda(viagem, moeda="USD")
+
+    html = _criar(
+        logado,
+        viagem,
+        _dados(
+            categoria,
+            moeda="USD",
+            cotacao="5",
+            forma_pagamento="dinheiro",
+            grupo_de_moeda="cartao_pre_pago|USD",
+            valor_original="-1",
+        ),
+    ).content.decode()
+
+    assert _botao_sugerir_oculto(html)
+
+
+def test_planned_expense_hides_the_payment_method(logado, viagem, categoria):
+    """RN-41: a planned expense has no payment method yet."""
+    html = _criar(
+        logado,
+        viagem,
+        _dados(categoria, situacao="planejado", valor_original="-1"),
+    ).content.decode()
+
+    assert _rotulo_oculto(html, "forma_pagamento")
+
+
+def test_effective_expense_shows_the_payment_method(logado, viagem, categoria):
+    html = _criar(
+        logado,
+        viagem,
+        _dados(categoria, situacao="efetivo", valor_original="-1"),
+    ).content.decode()
+
+    assert not _rotulo_oculto(html, "forma_pagamento")
+
+
+def test_planned_expense_ignores_a_posted_payment_method(logado, viagem, categoria):
+    _criar(
+        logado,
+        viagem,
+        _dados(categoria, situacao="planejado", forma_pagamento="cartao_credito"),
+    )
+
+    assert Despesa.objects.get().forma_pagamento == ""
+
+
+def test_planned_expense_cannot_use_the_foreign_currency_balance(logado, viagem, categoria):
+    _compra_de_moeda(viagem, moeda="USD")
+
+    html = _criar(
+        logado,
+        viagem,
+        _dados(
+            categoria,
+            situacao="planejado",
+            moeda="USD",
+            cotacao="5",
+            forma_pagamento="dinheiro",
+            grupo_de_moeda="cartao_pre_pago|USD",
+            valor_original="-1",
+        ),
+    ).content.decode()
+
+    assert _rotulo_oculto(html, "grupo_de_moeda")
+
+
+def test_planned_expense_in_foreign_currency_still_asks_the_rate(logado, viagem, categoria):
+    html = _criar(
+        logado,
+        viagem,
+        _dados(
+            categoria,
+            situacao="planejado",
+            moeda="USD",
+            cotacao="5",
+            forma_pagamento="cartao_credito",
+            valor_original="-1",
+        ),
+    ).content.decode()
+
+    assert not _rotulo_oculto(html, "cotacao")
+
+
+def test_brl_with_card_or_cash_keeps_the_balance_hidden(logado, viagem, categoria):
+    html = _criar(
+        logado,
+        viagem,
+        _dados(categoria, moeda="BRL", forma_pagamento="dinheiro", valor_original="-1"),
+    ).content.decode()
+
+    assert _rotulo_oculto(html, "grupo_de_moeda")
 
 
 def test_form_lists_only_activities_of_this_trip(logado, viagem):
@@ -127,12 +372,45 @@ def test_foreign_currency_needs_a_rate_and_a_payment_method(logado, viagem, cate
     assert not Despesa.objects.exists()
 
 
-def test_currency_code_is_normalized_to_upper_case(logado, viagem, categoria):
-    dados = _dados(categoria, moeda=" usd ", cotacao="5", forma_pagamento="cartao_credito")
+def test_currency_is_a_closed_list_with_brl_as_default(logado, viagem):
+    html = logado.get(reverse("despesas:criar", args=[viagem.pk])).content.decode()
 
-    _criar(logado, viagem, dados)
+    assert '<select name="moeda"' in html
+    assert '<option value="BRL" selected>BRL — Real</option>' in html
 
-    assert Despesa.objects.get().moeda == "USD"
+
+def test_currency_list_starts_with_the_suggested_currencies(logado, viagem):
+    html = logado.get(reverse("despesas:criar", args=[viagem.pk])).content.decode()
+
+    ordem = [
+        html.index(f'value="{codigo}"')
+        for codigo in ("USD", "EUR", "ARS", "ZAR", "BRL", "MXN", "GBP")
+    ]
+
+    assert ordem == sorted(ordem)
+
+
+def test_currency_list_keeps_a_currency_already_used_in_the_trip(logado, viagem, categoria):
+    Despesa.objects.create(
+        viagem=viagem,
+        categoria=categoria,
+        descricao="Antiga",
+        valor_original=Decimal("10.00"),
+        moeda="JPY",
+        cotacao=Decimal("0.03"),
+        valor_brl=Decimal("0.30"),
+    )
+
+    html = logado.get(reverse("despesas:criar", args=[viagem.pk])).content.decode()
+
+    assert '<option value="JPY">JPY</option>' in html
+
+
+def test_currency_outside_the_list_is_rejected(logado, viagem, categoria):
+    response = _criar(logado, viagem, _dados(categoria, moeda="XYZ"))
+
+    assert response.status_code == 200
+    assert not Despesa.objects.exists()
 
 
 @pytest.mark.parametrize("moeda", ["US", "12A", "USDX", ""])

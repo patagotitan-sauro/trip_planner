@@ -13,52 +13,56 @@
   <a href="{% url 'viagens:detalhe' viagem.pk %}" role="button" class="secondary outline">Voltar à viagem</a>
 </p>
 
-{% if despesas %}
-  <div class="overflow-auto">
-    <table>
-      <thead>
-        <tr>
-          <th>Data</th>
-          <th>Descrição</th>
-          <th>Categoria</th>
-          <th>Valor original</th>
-          <th>Situação</th>
-          <th>Pagamento</th>
-          <th>Valor em R$</th>
-          <th></th>
-        </tr>
-      </thead>
-      <tbody>
-        {% for despesa in despesas %}
-        <tr>
-          <td>{% if despesa.data %}{{ despesa.data|date:"d/m/Y" }}{% endif %}</td>
-          <td>
-            {{ despesa.descricao }}
-            {% if despesa.atividade %}<br><small>Atividade: {{ despesa.atividade }}</small>{% endif %}
-          </td>
-          <td>{{ despesa.categoria }}</td>
-          <td>
-            {{ despesa.valor_original|floatformat:"2g" }} {{ despesa.moeda }}
-            {% if despesa.moeda != "BRL" %}<br><small>cotação {{ despesa.cotacao|floatformat:"4" }}</small>{% endif %}
-          </td>
-          <td>{{ despesa.get_situacao_display }}</td>
-          <td>{{ despesa.get_forma_pagamento_display }}</td>
-          <td>{{ despesa.valor_brl|floatformat:"2g" }}</td>
-          <td>
-            {% if despesa.situacao == "planejado" %}
-              <form method="post" action="{% url 'despesas:efetivar' viagem.pk despesa.pk %}">
-                {% csrf_token %}
-                <button type="submit" class="compacto outline">Efetivar</button>
-              </form>
-            {% endif %}
-            <a href="{% url 'despesas:editar' viagem.pk despesa.pk %}">Editar</a>
-            <a href="{% url 'despesas:excluir' viagem.pk despesa.pk %}">Excluir</a>
-          </td>
-        </tr>
-        {% endfor %}
-      </tbody>
-    </table>
-  </div>
+{% if categorias %}
+  {% for grupo in categorias %}
+    <section>
+      <div class="cabecalho-categoria">
+        <h3>{{ grupo.categoria }}</h3>
+        <span class="total-categoria">R$ {{ grupo.total|floatformat:"2g" }}</span>
+      </div>
+      <div class="overflow-auto">
+        <table>
+          <thead>
+            <tr>
+              <th>Data</th>
+              <th>Descrição</th>
+              <th>Valor original</th>
+              <th>Valor em R$</th>
+              <th>Situação</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for despesa in grupo.despesas %}
+            <tr>
+              <td>{% if despesa.data %}{{ despesa.data|date:"d/m/Y" }}{% endif %}</td>
+              <td>
+                {{ despesa.descricao }}
+                {% if despesa.atividade %}<br><small>Atividade: {{ despesa.atividade }}</small>{% endif %}
+              </td>
+              <td>
+                {{ despesa.valor_original|floatformat:"2g" }} {{ despesa.moeda }}
+                {% if despesa.moeda != "BRL" %}<br><small>cotação {{ despesa.cotacao|floatformat:"4" }}</small>{% endif %}
+              </td>
+              <td>{{ despesa.valor_brl|floatformat:"2g" }}</td>
+              <td>{{ despesa.get_situacao_display }}</td>
+              <td>
+                {% if despesa.situacao == "planejado" %}
+                  <form method="post" action="{% url 'despesas:efetivar' viagem.pk despesa.pk %}">
+                    {% csrf_token %}
+                    <button type="submit" class="compacto outline">Efetivar</button>
+                  </form>
+                {% endif %}
+                <a href="{% url 'despesas:editar' viagem.pk despesa.pk %}">Editar</a>
+                <a href="{% url 'despesas:excluir' viagem.pk despesa.pk %}">Excluir</a>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  {% endfor %}
   <p><strong>Total: R$ {{ total|floatformat:"2g" }}</strong></p>
 {% else %}
   <p>Nenhum gasto ainda.</p>

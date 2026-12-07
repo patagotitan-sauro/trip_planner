@@ -59,6 +59,52 @@ def test_list_shows_the_expenses_with_their_total(logado, viagem, categoria):
     assert "Total: R$ 150,00" in html
 
 
+def test_list_groups_the_expenses_by_category_with_a_total_each(logado, viagem, categoria):
+    hospedagem = Categoria.objects.get_or_create(nome="Hospedagem")[0]
+    _despesa(viagem, categoria, descricao="Passagem")
+    _despesa(viagem, hospedagem, descricao="Hotel", valor_brl=Decimal("400.00"))
+    _despesa(viagem, hospedagem, descricao="Pousada", valor_brl=Decimal("100.00"))
+
+    html = _html(logado, viagem)
+
+    assert "<h3>Hospedagem</h3>" in html
+    assert "<h3>Teste de categoria</h3>" in html
+    assert "R$ 500,00" in html
+    assert "R$ 100,00" in html
+    assert "Total: R$ 600,00" in html
+
+
+def test_category_total_appears_next_to_the_category_name(logado, viagem, categoria):
+    _despesa(viagem, categoria, descricao="Passagem", valor_brl=Decimal("250.00"))
+
+    html = _html(logado, viagem)
+
+    assert "<h3>Teste de categoria</h3>" in html
+    assert '<span class="total-categoria">R$ 250,00</span>' in html
+
+
+def test_categories_go_from_the_largest_total_to_the_smallest(logado, viagem, categoria):
+    hospedagem = Categoria.objects.get_or_create(nome="Hospedagem")[0]
+    _despesa(viagem, categoria, descricao="Passagem", valor_brl=Decimal("100.00"))
+    _despesa(viagem, hospedagem, descricao="Hotel", valor_brl=Decimal("900.00"))
+
+    html = _html(logado, viagem)
+
+    assert html.index("<h3>Hospedagem</h3>") < html.index("<h3>Teste de categoria</h3>")
+
+
+def test_each_category_keeps_only_its_own_expenses(logado, viagem, categoria):
+    hospedagem = Categoria.objects.get_or_create(nome="Hospedagem")[0]
+    _despesa(viagem, categoria, descricao="Passagem")
+    _despesa(viagem, hospedagem, descricao="Hotel")
+
+    html = _html(logado, viagem)
+
+    secao_hospedagem = html[html.index("<h3>Hospedagem</h3>") : html.index("<h3>Teste")]
+    assert "Hotel" in secao_hospedagem
+    assert "Passagem" not in secao_hospedagem
+
+
 def test_list_has_no_iof_and_no_planned_split(logado, viagem, categoria):
     _despesa(viagem, categoria, moeda="USD", cotacao=Decimal("5"), valor_brl=Decimal("500.00"))
 
@@ -69,7 +115,7 @@ def test_list_has_no_iof_and_no_planned_split(logado, viagem, categoria):
     assert "Despesas realizadas" not in html
 
 
-def test_row_shows_original_amount_currency_rate_payment_and_category(logado, viagem, categoria):
+def test_row_shows_original_amount_currency_rate_and_category(logado, viagem, categoria):
     _despesa(
         viagem,
         categoria,
@@ -85,7 +131,6 @@ def test_row_shows_original_amount_currency_rate_payment_and_category(logado, vi
 
     assert "1.234,50 USD" in html
     assert "cotação 5,1235" in html
-    assert "Cartão de crédito" in html
     assert "Teste de categoria" in html
     assert "12/03/2027" in html
     assert "6.325,25" in html

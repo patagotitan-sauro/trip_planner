@@ -65,7 +65,9 @@ def test_default_categories_exist_after_migrating():
 def test_passeios_is_renamed_to_passeios_e_lazer(migrar_categorias):
     avancar = migrar_categorias
     # The reverse of the data migration is a no-op, so the seeded row may still be there.
-    Categoria.objects.filter(nome="Passeios e Lazer").delete()
+    # Raw delete: at this schema point the expense table lacks columns the current model maps.
+    with connection.cursor() as cursor:
+        cursor.execute("DELETE FROM despesas_categoria WHERE nome = %s", ["Passeios e Lazer"])
     viagem = Viagem.objects.create(nome="Nova York", estado=EstadoViagem.STAND_BY)
     passeios = Categoria.objects.create(nome="Passeios")
     # Raw insert: at this schema point the table still has movimento_saldo, which the current

@@ -51,22 +51,22 @@ Short and basic. Grouped by purpose. Keep it updated when a file is added or rem
 | `templates/base.html` | Base page in pt-BR (top bar with user and logout) that every page extends. |
 | `static/css/pico.min.css` | Pico CSS 2.1.1 (MIT, license beside it), vendored so the UI works offline. Replace the file to upgrade. |
 | `static/css/app.css` | Small project styles on top of Pico (for example the red `perigo` button for destructive actions). |
-| `apps/despesas/` | Expense categories and expenses: models and migrations (the default categories are seeded by migration `0012`, which also renames the old "Passeios" to "Passeios e Lazer"), plus the screens to list, create, edit and delete the expenses of a trip (the BRL value is computed on save by `servicos/despesas.py`; there is no planned/realized split and no IOF). |
+| `static/js/despesa_formulario.js` | Shows or hides the optional fields of the expense form (rate and foreign-currency balance) from the currency and the payment method (RN-37). The server applies the same rule. |
+| `apps/despesas/` | Expense categories and expenses: models and migrations (the default categories are seeded by migration `0012`, which also renames the old "Passeios" to "Passeios e Lazer"), plus the screens to list, create, edit and delete the expenses of a trip (the BRL value is computed on save by `servicos/despesas.py`; there is no planned/realized split and no IOF). Also holds `CompraDeMoeda` (foreign-currency purchases, migration `0015`) and `SaqueDeMoeda` (withdrawing what is left, RN-43, migration `0017`), the "Moeda estrangeira" section of the trip page, the separate statement screen (`extrato.html`, RF-24) and the withdrawal form (`saque_formulario.html`, RF-29); `compras.py` groups the purchases by type and currency, computes each group's balance (withdrawals are debits, RN-34, RN-43), the group average, the realignment of the allocated values (RN-44) and the BRL closing of each group. |
 | `apps/saldos/` | Migration-only shell kept so the historical migrations that reference `saldos.Saldo` stay loadable. The balances feature (models, views, forms, service, templates) was removed; the app has no models, views or URLs. |
 | `apps/planejamento/` | The "Planejamento" page: total spent per year and per trip, for the trips in planning (no models). `totais.py` computes the total of a trip for the other screens. |
 | `servicos/` | Business rules in pure Python (money, conversion, splitting, balance allocation, trip comparison, history totals). No HTTP. |
 | `servicos/integracoes/` | External APIs behind an interface. `cotacao.py` defines the exchange-rate interface (`ProvedorDeCotacao`) and its result and error; `frankfurter.py` is the client for `api.frankfurter.dev` (standard library, https only, no key). |
 | `servicos/cotacao.py` | Rate suggestion rule: validates the currency, picks the expense date's rate or the latest one, and asks the provider (RN-08). |
 | `apps/viagens/cotacao.py` | Shared by the expense and balance purchase forms: the "Sugerir cotação" button fills the rate and shows the result; `provedor_de_cotacao()` is what tests replace. |
-| `servicos/despesas.py` | Expense rules: BRL conversion with the stored rate, allowed payment methods by currency (RN-13), and totals. |
-| `servicos/planejamento.py` | Planning and history rules: trip total and totals per end-date year (RN-06, RN-23). |
-| `servicos/moeda.py` | Converts amounts to BRL and rounds money in one place. |
+| `servicos/despesas.py` | Expense rules: BRL conversion with the stored rate, allowed payment methods by currency (RN-13), foreign-currency purchase rules (RN-32, RN-33), consolidation by type and currency with the running-balance statement (RN-34), withdrawal of the leftover currency (RN-43), the group average and the proportional allocation of the BRL value (RN-44) and totals. |
+| `servicos/planejamento.py` | Planning and history rules: trip total, totals per end-date year (RN-06, RN-23), totals per category (RN-35) and totals per category and situation for the trip page (RN-45). |
+| `servicos/moeda.py` | Converts amounts to BRL, rounds money in one place and holds the currency list of the expense form (RN-36). |
 | `servicos/classificacao.py` | Classifies a trip as national or international from its destinations (RN-02). |
-| `servicos/viagens.py` | Trip rules: grouping by state and year, date validation, who can be deleted, itinerary grouping and position (RN-03, RN-06, RN-18, RN-23). |
+| `servicos/viagens.py` | Trip rules: grouping by state and year, date validation, who can be deleted, itinerary grouping and position, the completion blocks (RN-03, RN-06, RN-18, RN-23, RN-27, RN-43). |
 | `servicos/importacao_antiga.py` | Mapping rules (trip status, destinations, exchange rate) for the old database import. |
 | `apps/viagens/management/commands/importar_banco_antigo.py` | One-time import: reads an old `db.sqlite3` read-only and writes the new models in one transaction. |
 | `tests/` | Automated tests. |
-
 The `__init__.py` files only mark these folders as Python packages.
 
 ## Documentation

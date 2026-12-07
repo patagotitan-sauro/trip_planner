@@ -17,3 +17,22 @@
   --pico-border-color: #a81f1f;
   --pico-color: #fff;
 }
+
+/* Category heading of the expense report: one step smaller than the section title, with the
+   category total on the right. */
+.cabecalho-categoria {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.cabecalho-categoria h3 {
+  margin-bottom: 0;
+}
+
+.cabecalho-categoria .total-categoria {
+  font-weight: 600;
+  white-space: nowrap;
+}

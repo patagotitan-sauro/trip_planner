@@ -101,6 +101,59 @@ Done at the owner's request, before Phase 7.
 - [x] Schema: `Viagem.numero_de_dias` (nullable, 1 to 90), migration `viagens/0005`.
 - [x] RF-21: each activity on the trip page has a "Novo gasto" action that opens the expense form with the activity selected and returns to the trip page.
 
+## Out of sequence: foreign-currency purchases (simpler than the removed balances)
+Done at the owner's request, before Phase 7; it replaces the removed balances feature with a simpler model.
+- [x] RN-32: buying foreign currency (prepaid card or cash) is a money transfer, not a cost. The purchase does not enter the trip total; the expenses paid with it do. The purchase stores the foreign amount, the rate and the BRL amount, frozen on save.
+- [x] RN-33: an expense can be paid with the foreign-currency balance of the same trip; it takes the group's currency and the payment method follows the group type. The group balance is the amount bought minus the expenses paid with it (effective or planned), always computed. An expense cannot pass the balance.
+- [x] RN-34: purchases are consolidated by type (prepaid card or cash) and currency into groups. The expense chooses the group, not one purchase, so a single expense can consume more than one purchase of the group. The rate is typed by the user and defaults to the most recent purchase of the group. A purchase can only be deleted while the group still covers the expenses paid with it.
+- [x] Rules in `servicos/despesas.py` (`calcular_compra`, `saldo_da_compra`, `validar_uso_do_saldo`, `consolidar_compras`, `extrato_da_conta_corrente`) with unit tests; the group queries live in `apps/despesas/compras.py`.
+- [x] Schema: `CompraDeMoeda`, migration `despesas/0015`. Migration `despesas/0016` drops `Despesa.compra_de_moeda`: the group is derived from the currency and the payment method, so no link is stored. No data migration: existing data is re-entered by hand.
+- [x] Screens: the "Moeda estrangeira" section on the trip page with the consolidated totals (RF-22), the optional "Pago com moeda estrangeira" field on the expense form (RF-23) and the separate statement screen (RF-24).
+- [x] Cut from the old feature: average cost, planned-expense reservation, closing the balance on completion, hidden "não alocada" rows and stored `valor_restante`/`custo_restante`.
+
+## Out of sequence: expenses grouped by category
+Done at the owner's request, before Phase 7.
+- [x] RN-35: the expense report groups the expenses by category, from the largest total to the smallest, with the total of each category in BRL next to its name, always computed from the expenses.
+- [x] Rule in `servicos/planejamento.py` (`totais_por_categoria`) with unit tests; the grouping query lives in `apps/despesas/views.py`.
+- [x] RF-25: the expense screen shows one table per category (date, description, original amount, BRL amount, situation, and the Efetivar/Editar/Excluir actions) with the category total next to the category name, plus the trip total at the end. The payment-method column was dropped from this screen.
+
+## Out of sequence: currency list and conditional fields on the expense form
+Done at the owner's request, before Phase 7.
+- [x] RN-36: the expense currency is a closed list, with BRL as default and USD, EUR, ARS, ZAR, BRL, MXN and GBP first, followed by UYU, CLP and PEN, then the currencies already used in the trip. A currency outside the list is refused.
+- [x] RN-32 (later): the purchase currency is the same closed list without BRL, with the ISO codes spelled out. The currency of the purchase being edited stays in the list, so an old purchase is not silently changed.
+- [x] RN-37: the rate field only shows for a currency other than BRL, and the "Pago com moeda estrangeira" field only shows for a foreign currency paid with a prepaid card or cash. The same rule runs on the server, so a hidden field is not validated.
+- [x] RN-38: the foreign-currency group offered on the expense form always has the same currency chosen for the expense; a group of another currency is neither offered nor accepted.
+- [x] RN-39: the rate field comes after the payment method and is not asked when the expense is paid with the foreign-currency balance (the rate comes from the group). Clearing the balance brings the field back.
+- [x] RN-40: the "Sugerir cotação" button and its help text only show when the rate is asked (foreign currency and no balance chosen).
+- [x] RN-41: a planned expense has no payment method yet, so the form hides the payment method and the balance fields and stores an empty payment method. The rate is still asked for a foreign currency.
+- [x] RN-42: the trip list shows how many days each trip lasts, from the dates (both ends included) or from the stand-by day count. RF-27.
+- [x] Rules in `servicos/moeda.py` (`MOEDAS_SUGERIDAS`, `moedas_para_escolha`, `rotulo_da_moeda`) with unit tests; the visibility rule lives in `DespesaForm.campos_visiveis` and is mirrored by `static/js/despesa_formulario.js` for the browser. The currency filter of the group list lives in `apps/despesas/compras.py` (`grupos_com_saldo`).
+- [x] RF-26: the currency dropdown and the conditional fields on the expense form.
+
+## Out of sequence: leftover foreign currency on completion
+Done at the owner's request, before Phase 7.
+- [x] RN-43: a trip cannot be completed while any prepaid-card or cash group still holds a positive balance. The completion screen lists those groups and offers "Novo gasto" (the expense form opens with the group and the currency chosen) or "Sacar o saldo".
+- [x] A withdrawal is a money transfer like the purchase: it does not enter the trip total, it is an exit in the group statement and it lowers the balance. It stores type, currency, amount and date; it stores no rate, because the rate would change nothing (the withdrawal is not a cost). It cannot pass the group balance. Deleting a withdrawal is blocked while it would leave the group negative.
+- [x] Rules in `servicos/despesas.py` (`validar_saque`, `saldos_a_alocar`, `ContaCorrente.sacado`, `Movimento.saque_id`) with unit tests; the block rule lives in `servicos/viagens.py` (`motivo_de_bloqueio_por_saldo`).
+- [x] Schema: `SaqueDeMoeda`, migration `despesas/0017`. Migration `despesas/0018` drops the rate and the BRL amount, which nothing read.
+- [x] RF-28/RF-29: the completion screen with the leftover balances, the withdrawal form and the delete screen; the statement marks the withdrawal and offers to delete it; the trip page shows the withdrawn total per group.
+
+## Out of sequence: allocating the foreign currency by the group average
+Done at the owner's request, before Phase 7.
+- [x] RN-44: the BRL value of a group is the total paid for its purchases, and it is allocated over what consumed the group, proportionally to the units: the average is the weighted rate of the purchases, each expense and each withdrawal is worth its units at that average, and the units left in the group keep the rest. Spent plus withdrawn plus left always equals the group's BRL value, so the leftover currency never loses value.
+- [x] The rounding happens once, on the whole consumption: every movement gets its value rounded to cents and the leftover cents go to the oldest movements, one cent each.
+- [x] RN-08/RN-39/RN-43: the rate of an expense paid with the balance and of a withdrawal is the group average, never typed; the form hides the rate field and the suggestion button when a group applies. A group without purchases (an old currency) keeps the typed rate.
+- [x] Cash and prepaid card are always separate groups, even in the same currency.
+- [x] Rules in `servicos/despesas.py` (`media_do_grupo`, `realocar_grupo`, `rateio_do_grupo`) with unit tests; the queries and the realignment live in `apps/despesas/compras.py` (`consumos_do_grupo`, `realocar_grupo`, `resumo_do_grupo`).
+- [x] Schema: migration `despesas/0019` brings back `SaqueDeMoeda.cotacao` and `SaqueDeMoeda.valor_brl`, which migration `0018` had dropped before this rule existed.
+- [x] The trip page and the statement show the group average and the BRL closing (bought, spent, withdrawn, left).
+
+## Out of sequence: trip page expenses grouped by category
+Done at the owner's request, before Phase 7.
+- [x] RN-45: the trip page shows the expenses grouped by category, with the effective and the planned total of each one. The categories come in descending order of the category total, with a tie-break by name; each of the two columns lists only the categories with an expense in that situation, also in descending order.
+- [x] Rule in `servicos/planejamento.py` (`totais_por_categoria_e_situacao`) with unit tests.
+- [x] RF-30: the trip page replaces the one-line-per-expense lists with the two category columns (effective and planned), keeping the three trip totals at the top. The individual expenses stay in the expense report.
+
 ## Phase 7: Production
 - [ ] `.env` on the main computer: DEBUG off, ALLOWED_HOSTS set.
 - [ ] `make prod-up` on the main computer.
