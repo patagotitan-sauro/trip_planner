@@ -17,7 +17,7 @@ A family web app to study possible trips and decide which one to take, manage th
 - Login only; accounts are created by the admin and all members share the same data.
 - Backup and restore of the SQLite database.
 
-Remaining work (see [docs/roadmap.md](docs/roadmap.md)): production configuration and operations, currency suggestion from the destination country, and deleting posted data that is still deferred.
+Remaining work (see [docs/roadmap.md](docs/roadmap.md)): production configuration and operations, and the currency suggestion from the destination country.
 
 ## Technology stack
 
