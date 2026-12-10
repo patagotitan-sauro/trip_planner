@@ -7,13 +7,13 @@ A family web app to study possible trips and decide which one to take, manage th
 - Trips in three states: stand-by (no dates), planning and completed (grouped by year), with a national/international label and filter.
 - State changes with a confirmation page (stand-by to planning, complete, reopen); planning and stand-by trips can be deleted.
 - Destinations (country and city) and a day-by-day itinerary (by date, or by numbered day in stand-by).
-- Expenses per trip: create, edit and delete, by category, in any currency, optionally linked to an itinerary activity. There is no planned/realized split and no IOF.
+- Expenses per trip: planned or effective, by category, in any currency, optionally paid from a foreign-currency balance and optionally linked to an itinerary activity. There is no IOF.
 - The BRL value is computed and stored when an expense is recorded.
-- Expense list per trip with the BRL total.
-- Prepaid card and cash balances per trip: register a purchase or load (and change or delete it while nothing was spent from it), pay expenses with a balance (counted at the average cost), and close leftover balances when completing the trip.
+- Expense list per trip grouped by category, with the original amount, the BRL value and the situation.
+- Foreign-currency purchases per trip: register a purchase (a money transfer, not a cost), group them by type and currency, follow the running-balance statement, and withdraw what is left before completing the trip.
 - Planning page: total spent per year, for the trips in planning.
 - History: total spent in each completed trip and in each year.
-- Exchange-rate suggestion (Frankfurter) on the expense and balance purchase forms; the rate stays editable.
+- Exchange-rate suggestion (Frankfurter) on the expense and foreign-currency purchase forms; the rate stays editable.
 - Login only; accounts are created by the admin and all members share the same data.
 - Backup and restore of the SQLite database.
 
@@ -38,7 +38,7 @@ Dependencies point one way: presentation, then services, then models and integra
 | Layer | Where | Responsibility |
 |---|---|---|
 | Presentation | `apps/*/views.py`, `forms.py`, `templates/` | HTTP, forms, rendering. No business rules |
-| Services | `servicos/` | Business rules in pure Python: money, conversion, balances, trip rules |
+| Services | `servicos/` | Business rules in pure Python: money, conversion, splitting, trip rules |
 | Models | `apps/*/models.py` | Entities and persistence |
 | Integrations | `servicos/integracoes/` | External APIs behind an interface |
 
@@ -84,10 +84,10 @@ apps/        Django apps: contas (login), viagens, despesas, planejamento
 config/      Django settings, URLs, WSGI/ASGI
 servicos/    Business rules (pure Python) and integrations/
 templates/   Base template
-static/      Pico CSS and project styles
+static/      Pico CSS, project styles and the expense-form script
 scripts/     Backup, restore and money-float check
 tests/       pytest suite
-docs/        Specification, roadmap, file guide
+docs/        Specification, roadmap, screen guide, file guide and mockups
 ```
 
 Details: [docs/project-files.md](docs/project-files.md).

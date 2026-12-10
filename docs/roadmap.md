@@ -73,7 +73,7 @@ The balances feature was built and later removed at the owner's request (see the
 - [x] Protocol (interface) plus a Frankfurter client: `servicos/integracoes/cotacao.py` (`ProvedorDeCotacao`, `CotacaoSugerida`, `CotacaoIndisponivel`), `servicos/integracoes/frankfurter.py` (standard library only, https only, 5 s timeout) and the rule in `servicos/cotacao.py` (the expense date's rate; the latest when there is no date or it is in the future).
 - [x] The form suggests the rate; the user can edit it (RN-08): a "Sugerir cotação" button on the expense form and on the balance purchase form reloads the form with the rate filled in; nothing is saved until the user saves. No JavaScript.
 - [x] Tests mock the network; no real calls in tests (an autouse fixture blocks `urlopen`).
-- Not done: suggesting the currency from the destination country (RN-07, RF-11); no rate cache.
+- Not done: suggesting the currency from the destination country (RN-07); no rate cache.
 
 ## Out of sequence: planned expenses, balance reservation and people count
 Done at the owner's request, before Phase 7; it extends the expense scope (RN-26 to RN-29).
@@ -166,7 +166,7 @@ Done at the owner's request, before Phase 7.
 - [x] Trip list UX (done out of sequence, branch `ux-improvements`): a compact table with one row per trip (name, start, end, total; newest first; "Editar" only for trips in planning); stand-by trips moved to their own page ("Viagens em stand-by", with the type filter) and a "Custo global" (realized plus planned, purchases and loads not counted twice, RN-14) on each planning or stand-by trip. The yearly totals (RN-23) are unchanged.
 - [x] Change or delete a balance purchase or load (RN-21): from the expense list; amount, rate and date can change (type and currency cannot, and the IOF rate stays as recorded); allowed only while the balance is open and nothing was spent from it, and not below what planned costs reserve. Deleting the only purchase removes the balance.
 - [x] Unallocated balance as a realized cost (RN-14): a purchase or load is a realized cost titled "Compra de moeda estrangeira não alocada"; a use or a planned reservation takes its BRL value out of that line, so the total (realized plus planned) counts each amount once. The expense list shows the unallocated amount. Existing purchase rows were renamed by migration `0008` (data only).
-- [ ] Delete expenses and other posted data, in the screens that create them (RN-21): still open for balance uses and closings.
+- [x] Delete expenses and other posted data, in the screens that create them (RN-21): every posted row now has a delete path guarded by its rules — trips, destinations, itinerary activities, expenses, foreign-currency purchases (`compras/<pk>/excluir/`) and withdrawals (`saques/<pk>/excluir/`).
 - [x] Default expense categories (done out of sequence at the owner's request): migration `despesas/0012` seeds Transporte, Hospedagem, Alimentação, Passeios e Lazer, Compras, Taxas e Serviços e Outros (Seguro stays); the old "Passeios" is renamed to "Passeios e Lazer" only when that avoids a duplicate. The one-time import reuses an existing default instead of creating a duplicate.
 - [x] Remove the balances feature (done out of sequence; see the section above).
 

@@ -54,11 +54,8 @@ Não há variação de layout. A única diferença é o tipo (nacional ou intern
 
 ### Pendências
 
-- Confirmar os status da viagem nacional, já que a tela pressupõe Planejada, Em andamento e Concluída.
 - Definir em qual ano uma viagem concluída entra no total quando a viagem atravessa dois anos.
-- Definir se o badge de status aparece nos cartões de Em planejamento, já que todos têm o mesmo status.
 - Definir se a seção do ano atual aparece vazia quando não há viagens concluídas nele, ou se só as seções com viagens são exibidas.
-- Definir o código da tela de viagens em stand-by.
 
 ---
 
@@ -67,25 +64,25 @@ Não há variação de layout. A única diferença é o tipo (nacional ou intern
 **Status:** rascunho
 **Mockup:** [docs/mockups/t02-resumo-viagem.html](mockups/T02-resumo_da_viagem.html)
 
-A tela Resumo mostra uma visão geral da viagem, com o que está planejado, o que já foi realizado e o total previsto.
+A tela Resumo mostra uma visão geral da viagem, com o que está efetivo, o que está planejado e o total previsto.
 
 ### Cabeçalho
 
-Nome da viagem, período, número de pessoas e um badge com o status atual. Os valores do badge dependem do tipo de viagem (veja Variações por tipo de viagem).
+Nome da viagem, situação, número de pessoas e período (ou o número de dias em stand-by, ou "Sem datas").
 
 ### Totais
 
 Três cartões, nesta ordem:
 
-1. **Total da viagem:** Já realizado + Planejado.
-2. **Já realizado:** soma dos itens da coluna Realizados.
-3. **Planejado:** soma dos itens da coluna Planejados.
+1. **Total da viagem:** Efetivos + Planejados.
+2. **Efetivos:** soma dos gastos efetivos.
+3. **Planejados:** soma dos gastos planejados.
 
-Os valores são sempre somados a partir dos itens, nunca digitados à mão.
+Os valores são sempre somados a partir dos gastos, nunca digitados à mão.
 
 ### Conteúdo
 
-Duas colunas lado a lado: Efetivos à esquerda e Planejados à direita. Cada item mostra descrição e valor, e o cabeçalho de cada coluna mostra a quantidade de itens.
+Duas colunas lado a lado: Efetivos à esquerda e Planejados à direita. Cada coluna lista as **categorias** com gasto naquela situação, com o total da categoria (RN-45).
 
 ### Ações
 
@@ -95,14 +92,8 @@ Os botões ficam no topo da tela, logo abaixo do cabeçalho, em dois parágrafos
 - **Segundo parágrafo:** as ações de mudança de situação (Mover para stand-by, Concluir viagem, Reabrir viagem, Voltar ao planejamento) e, quando a viagem pode ser excluída, Excluir viagem.
 
 - **Acrescentar atividade:** abre o formulário de nova atividade do roteiro.
-- **Editar item:** em cada item.
-- **Excluir item:** em cada item.
-
-### Roteiro
-
-- Seção após os botões Adicionar gasto e Editar viagem, com a lista do roteiro da viagem. - Cada entrada mostra a data à esquerda e a descrição ao lado, em ordem cronológica.
-
-- Cada entrada tem data e descrição. O roteiro é exibido somente leitura nesta tela.
+- **Ver gastos:** abre a tela T06 · Gastos da viagem.
+- **Novo gasto:** abre o formulário de nova despesa.
 
 ### Ordem das seções
 
@@ -146,41 +137,34 @@ Na página da viagem, a seção **Gastos** vem primeiro, seguida de **Moeda estr
 
 - A data de uma atividade deve estar dentro do período da viagem (RN-30). Fora do stand-by, o campo Data só aceita datas entre a data de início e a data de fim, inclusive.
 - Em stand-by a viagem não tem datas, então a atividade é identificada pelo dia numerado (RN-18) e o campo Dia é uma lista com os dias informados para a viagem (RN-31).
-- Cada atividade tem a ação **Novo gasto**, que abre o formulário de gasto com a atividade já escolhida e volta para esta página ao salvar ou cancelar (RF-21).
+- Cada atividade tem as ações **Editar**, **Remover** e **Novo gasto**; Novo gasto abre o formulário de gasto com a atividade já escolhida e volta para esta página ao salvar ou cancelar (RF-21).
+
+### Destinos
+
+- Seção após Moeda estrangeira, com os destinos (país e cidade) da viagem.
+- Cada destino tem a ação **Remover**.
+- O formulário **Acrescentar novo destino** adiciona um destino.
 
 ### Estados
 
-- **Coluna sem itens:** mostrar "Nenhum gasto efetivo ainda." ou "Nenhum gasto planejado ainda.", sem a coluna desaparecer.
-- **Coluna com itens:** a mensagem de coluna vazia não aparece.
+- **Coluna sem gastos:** mostrar "Nenhum gasto efetivo ainda." ou "Nenhum gasto planejado ainda.", sem a coluna desaparecer.
+- **Coluna com gastos:** a mensagem de coluna vazia não aparece.
 
 ### Regras da pagina
 
-- Um item está em apenas uma coluna: planejado ou realizado.
-- Ao marcar um gasto planejado como realizado, ele passa para a coluna Realizados, dentro do grupo da sua categoria, e os totais são recalculados.
-- Os subtotais de categoria são somados a partir dos itens do grupo, nunca digitados à mão.
+- Uma categoria aparece na coluna da situação em que tem gastos; uma categoria só com gastos planejados aparece apenas em Planejados, e o contrário também.
+- Ao marcar um gasto planejado como efetivo, ele passa para a coluna Efetivos, dentro do grupo da sua categoria, e os totais são recalculados.
+- Os subtotais de categoria são somados a partir dos gastos do grupo, nunca digitados à mão.
 
 
 ### Variações por tipo de viagem
 
-#### Viagem nacional
-
-- **Moeda:** sempre BRL. Não há campo de moeda base nem conversão.
-- **Status:** Planejada, Em andamento ou Concluída. *(a confirmar)*
-
-#### Viagem internacional
-
-- **Moeda:** Sempre BRL. Cada despesa pode ser registrada em outra moeda e convertida para a base, mas o total e os valores apresentados nesse relatório deve ser em BRL.
-- **Status:** Em planejamento, Concluída ou Em stand-by.
+Não há variação de layout entre viagem nacional e internacional nesta tela.
 
 ### Pendências
 
-- Definir como marcar um gasto como realizado: botão em cada item, checkbox ou formulário.
-- Definir se o IOF aparece como item separado ou dentro do valor da despesa.
-- Definir como converter despesas de outras moedas para a moeda base, incluindo a fonte da taxa de câmbio (manual ou automática).
-- Decidir se a conversão é feita no momento do registro ou recalculada quando a taxa mudar.
-- Confirmar os status da viagem nacional.
-- Confirmar se uma viagem pode ser concluída com itens planejados em aberto.
-- Definir o que acontece com um item excluído depois de já ter sido marcado como realizado.
+- Definir se um gasto efetivo pode voltar a ser planejado.
+- Definir o que acontece com um gasto excluído depois de já ter sido marcado como efetivo.
 
 ---
 ## T03 · Nova viagem
@@ -197,58 +181,55 @@ Título "Nova viagem" e o botão Cancelar, que volta para a tela T01 sem salvar.
 ### Campos
 
 - **Nome:** texto livre, obrigatório (ex.: "Lisboa e Porto").
-- **País:** obrigatório. Define o tipo da viagem: Brasil resulta em viagem nacional; qualquer outro país resulta em viagem internacional.
+- **Situação:** obrigatória na criação, com as opções Em planejamento (padrão) ou Stand-by (RF-05).
+- **Número de pessoas:** obrigatório, de 1 a 4, com 2 como padrão (RN-29).
+- **País:** obrigatório. Define o tipo da viagem: Brasil resulta em viagem nacional; qualquer outro país resulta em viagem internacional (RN-01).
 - **Cidade:** texto livre, obrigatório (ex.: "Lisboa").
-- **Tipo:** calculado a partir do país. Não é editável pelo usuário e aparece como informação somente leitura no formulário.
-- **Moeda base:** aparece somente quando o tipo é Internacional, obrigatória nesse caso. Para viagens nacionais a moeda é sempre BRL e o campo não aparece.
 - **Data de início:** obrigatória, exceto em stand-by.
-- **Data de fim:** obrigatória, exceto em stand-by, e não pode ser anterior à data de início.
-- **Número de dias:** aparece somente quando a situação é Stand-by, obrigatório nesse caso, de 1 a 90 (RN-31). Fora do stand-by a duração vem das datas.
-- **Número de pessoas:** obrigatório, mínimo de 1.
+- **Data de fim:** obrigatória, exceto em stand-by, e não pode ser anterior à data de início (RN-03).
+- **Número de dias (stand-by):** aparece somente quando a situação é Stand-by, obrigatório nesse caso, de 1 a 90 (RN-31). Fora do stand-by a duração vem das datas.
 
 ### Conteúdo
 
-Formulário em uma única coluna, na ordem: Nome, País, Cidade, Tipo (somente leitura), Moeda base (quando aplicável), datas e número de pessoas. Os campos de data ficam lado a lado em telas largas e empilhados em telas estreitas.
+Formulário em uma única coluna, na ordem: Nome, Situação, Número de pessoas, País, Cidade, Data de início, Data de fim e Número de dias (stand-by). Os campos de data ficam lado a lado em telas largas.
 
-Ao escolher um país diferente de Brasil, o tipo passa a ser Internacional e o campo Moeda base aparece. Ao escolher Brasil, o tipo passa a ser Nacional e o campo some.
+O primeiro destino é cadastrado junto com a viagem (RF-05); os demais são acrescentados na página da viagem.
 
 ### Ações
 
 - **Salvar:** valida os campos e cria a viagem. Depois de salvar, abre a T02 · Resumo da viagem da nova viagem.
-- **Cancelar:** volta para a T01 sem criar nada. Se houver campos preenchidos, pedir confirmação antes de descartar.
+- **Cancelar:** volta para a T01 sem criar nada.
 
 ### Estados
 
 - **Campos obrigatórios vazios ao salvar:** mostrar a mensagem de erro logo abaixo de cada campo, sem limpar os demais.
 - **Data de fim anterior à data de início:** mostrar "A data de fim não pode ser anterior à data de início." abaixo do campo Data de fim.
-- **Número de pessoas menor que 1:** mostrar "Informe pelo menos 1 pessoa." abaixo do campo.
+- **Número de pessoas fora de 1 a 4:** mostrar "Informe de 1 a 4 pessoas."
+- **Número de dias fora de 1 a 90 em stand-by:** mostrar "Informe de 1 a 90 dias."
 
 ### Regras da pagina
 
-- A viagem é criada com status inicial Em planejamento, para os dois tipos.
-- O tipo é derivado do país: Brasil gera viagem nacional e qualquer outro país gera viagem internacional.
-- A viagem criada aparece na seção Em planejamento da T01.
+- A viagem é criada Em planejamento ou em Stand-by, conforme a situação escolhida.
+- O tipo é derivado dos destinos: pelo menos um destino fora do Brasil gera viagem internacional (RN-02).
+- A viagem criada aparece na seção Em planejamento da T01 ou na T05, conforme a situação.
 
 ### Pendências
 
-- Definir a fonte da lista de países e cidades: texto livre, lista fixa ou busca em um serviço externo.
 - Definir se a viagem pode ter mais de uma cidade ou mais de um país.
-- Definir se o país pode ser alterado depois de a viagem ter itens cadastrados, já que isso muda o tipo e a moeda.
-- Definir se a moeda base é sugerida a partir do país escolhido.
-- Definir se as datas de viagem influenciam os itens, por exemplo se um gasto fora do período deve gerar aviso.
+- Definir se o país pode ser alterado depois de a viagem ter itens cadastrados, já que isso muda o tipo.
+- Definir se um gasto fora do período da viagem deve gerar aviso (hoje RN-04 permite).
 - Definir se a tela tem um campo de descrição ou observações.
-- Definir se a viagem pode ser criada com status diferente de Em planejamento, por exemplo já em stand-by.
 
 ## T04 · Nova despesa
 
 **Status:** rascunho
 **Mockup:** [docs/mockups/t04-nova-despesa.html](mockups/T04-nova_despesa.html)
 
-A tela Nova despesa registra um gasto dentro de uma viagem. É aberta pela ação Adicionar gasto na T02 · Resumo da viagem e, ao ser salva, volta para a T02.
+A tela Nova despesa registra um gasto dentro de uma viagem. É aberta pela ação Novo gasto na T02 · Resumo da viagem (ou pelas ações Novo gasto do roteiro, do extrato e da conclusão) e, ao ser salva, volta para a tela de origem.
 
 ### Cabeçalho
 
-Título "Nova despesa" e o botão Cancelar, que volta para a T02 sem salvar.
+Título "Nova despesa" e o botão Cancelar, que volta sem salvar.
 
 ### Campos
 
@@ -256,59 +237,47 @@ Título "Nova despesa" e o botão Cancelar, que volta para a T02 sem salvar.
 - **Categoria:** obrigatória. Lista das categorias cadastradas. Categorias padrão: Transporte, Hospedagem, Alimentação, Passeios e Lazer, Compras, Taxas e Serviços e Outros, além de Seguro.
 - **Valor:** obrigatório, numérico, maior que zero. Na moeda escolhida abaixo.
 - **Moeda:** obrigatória, lista fechada com BRL como padrão. As primeiras opções são USD, EUR, ARS, ZAR, BRL, MXN e GBP, seguidas de UYU, CLP e PEN; depois vêm as demais moedas já usadas na viagem (RN-36).
-- **Cotação:** o campo não aparece quando o gasto vai sair de um grupo de moeda estrangeira (moeda estrangeira com cartão pré-pago ou dinheiro e grupo existente): o valor em reais é rateado pela média do grupo (RN-44). Fora disso a cotação é pedida e o botão **Sugerir cotação** segue a mesma regra.
-- **Cotação:** aparece depois da Forma de pagamento, somente quando a moeda escolhida é diferente de BRL e o gasto não está sendo pago com o saldo de moeda estrangeira. Obrigatória nesse caso (RN-37, RN-39).
-- **Valor em BRL:** calculado a partir de Valor e Cotação. Somente leitura. *(a confirmar, ver pendências)*
-- **Situação:** Realizada ou Planejada. *(a confirmar, ver pendências)*
+- **Valor na moeda original:** obrigatório, não negativo. Na moeda escolhida.
+- **Situação:** Efetivo (padrão) ou Planejado (RN-26).
 - **Data:** opcional. Em uma despesa planejada, pode ficar em branco.
 - **Forma de pagamento:** opcional, lista fechada (`FormaPagamento`). Não aparece quando a Situação é Planejado, porque um gasto planejado ainda não tem forma de pagamento (RN-41).
-- **Pago com moeda estrangeira:** aparece somente quando a moeda é estrangeira, a forma de pagamento é cartão pré-pago ou dinheiro e a Situação é Efetivo (RN-37, RN-41). Lista apenas os grupos de tipo e moeda da viagem que têm a mesma moeda escolhida para o gasto e ainda têm saldo (RN-38). Ao escolher um, o gasto assume a moeda do grupo, a forma de pagamento segue o tipo dele e a cotação vem da compra mais recente do grupo, sem pedir o campo (RN-39); o valor não pode passar do saldo do grupo (RN-33, RN-34).
+- **Pago com moeda estrangeira:** aparece somente quando a moeda é estrangeira, a forma de pagamento é cartão pré-pago ou dinheiro e a Situação é Efetivo (RN-37, RN-41). Lista apenas os grupos de tipo e moeda da viagem que têm a mesma moeda escolhida para o gasto e ainda têm saldo (RN-38). Ao escolher um, o gasto assume a moeda do grupo, a forma de pagamento segue o tipo dele e a cotação vem da média do grupo, sem pedir o campo (RN-39, RN-44); o valor não pode passar do saldo do grupo (RN-33, RN-34).
+- **Cotação:** aparece depois da Forma de pagamento, somente quando a moeda escolhida é diferente de BRL e o gasto não está sendo pago com o saldo de moeda estrangeira. Obrigatória nesse caso (RN-37, RN-39).
 
 ### Conteúdo
 
-Formulário em uma única coluna, na ordem: Descrição, Categoria, Valor e Moeda lado a lado, Valor em BRL, Situação, Data, Forma de pagamento, Pago com moeda estrangeira (quando aplicável) e Cotação (quando aplicável).
+Formulário em uma única coluna, na ordem: Descrição, Categoria, Atividade do roteiro (opcional), Data (opcional), Situação, Moeda, Valor, Forma de pagamento, Pago com moeda estrangeira (quando aplicável) e Cotação (quando aplicável).
 
-Campos Valor e Moeda ficam lado a lado em telas largas e empilhados em telas estreitas.
+O valor em BRL não é digitado: é calculado a partir do valor, da moeda e da cotação (e, no gasto pago com o saldo, da média do grupo), e gravado ao salvar.
 
 ### Ações
 
-- **Salvar:** valida os campos e cria a despesa. Depois de salvar, volta para a T02 com a despesa na coluna correspondente à sua situação.
+- **Salvar:** valida os campos e cria a despesa. Depois de salvar, volta para a T02 com a despesa somada à coluna correspondente à sua situação.
 - **Sugerir cotação:** aparece somente quando a cotação é pedida, ou seja, com moeda estrangeira e sem saldo escolhido (RN-40). Busca a cotação no Frankfurter e preenche o campo, sem salvar.
-- **Cancelar:** volta para a T02 sem criar nada. Se houver campos preenchidos, pedir confirmação antes de descartar.
+- **Cancelar:** volta para a T02 sem criar nada.
 
 ### Estados
 
 - **Campos obrigatórios vazios ao salvar:** mostrar a mensagem de erro logo abaixo de cada campo, sem limpar os demais.
-- **Valor igual a zero ou negativo:** mostrar "Informe um valor maior que zero."
-- **Cotação ausente em moeda estrangeira:** mostrar "Informe a cotação para converter em BRL." abaixo do campo.
-- **Descrição com mais de 100 caracteres:** mostrar o contador de caracteres e impedir o salvamento.
+- **Valor negativo:** mostrar "O valor não pode ser negativo."
+- **Cotação ausente em moeda estrangeira:** mostrar "Informe a cotação da moeda estrangeira." abaixo do campo.
+- **Valor acima do saldo do grupo:** mostrar a mensagem da regra do grupo e não salvar (RN-33).
 
 ### Regras da página
 
-- A despesa é criada na coluna Planejados ou Realizados, conforme a situação escolhida.
+- A despesa é criada como Efetivo ou Planejado, conforme a situação escolhida.
 - Ao salvar, os totais da T02 são recalculados.
-- Em viagem nacional, o campo Moeda é fixo em BRL e Cotação não aparece.
+- Em viagem nacional, o campo Cotação não aparece enquanto a moeda for BRL (RN-37).
 - Uma despesa pertence a uma única categoria.
 
 ### Variações por tipo de viagem
 
-#### Viagem nacional
-
-- **Moeda:** lista fechada, com BRL como padrão (RN-36).
-- **Cotação:** não aparece enquanto a moeda for BRL (RN-37).
-
-#### Viagem internacional
-
-- **Moeda:** lista fechada, com BRL como padrão (RN-36).
-- **Cotação:** aparece quando a moeda escolhida é diferente de BRL (RN-37).
+Não há variação de layout. O campo de cotação e o de saldo de moeda estrangeira aparecem pela moeda, pela forma de pagamento e pela situação, não pelo tipo da viagem (RN-37).
 
 ### Pendências
 
-- Definir o campo que separa despesa planejada de realizada no modelo, já que hoje não existe. A tela depende dessa decisão.
-- Definir se Valor em BRL é calculado na tela ou se o usuário pode digitá-lo.
-- Definir se a cotação é digitada pelo usuário ou buscada automaticamente.
-- Definir se a moeda da despesa pode ser diferente da moeda base em viagem nacional.
-- Definir se a despesa pode ser salva sem Data quando estiver como Realizada.
+- Definir se a despesa pode ser salva sem Data quando estiver como Efetivo.
+- Definir se a descrição deve ter um contador de caracteres na tela.
 
 ---
 
