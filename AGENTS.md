@@ -14,7 +14,9 @@ A family web app to study possible trips and decide which one to take (destinati
 
 Exists: `.gitignore`, `.editorconfig`, `requirements.txt`, `requirements-dev.txt`, `Dockerfile`, `docker/entrypoint.sh`, `.dockerignore`, `.env.example`, `compose.yaml`, `compose.override.yaml`, `Makefile`, the Django project (`manage.py`, `config/`, `apps/viagens/` and `apps/despesas/` with models, migrations, forms, views and templates, `apps/planejamento/` (the planning page: total spent per year; `totais.py` with the per-trip total helper; no models), `apps/contas/` (login and logout, no models), `apps/saldos/` (kept only as a migration-only shell so the historical migrations that reference `saldos.Saldo` stay loadable; the balances feature itself was removed), `templates/base.html`, `static/css/pico.min.css` (vendored Pico CSS 2.1.1), `static/css/app.css`, `static/js/despesa_formulario.js` (shows or hides the optional expense fields), the one-time import command `importar_banco_antigo`, `servicos/` with `moeda.py` (conversion and the currency list of the expense form), `importacao_antiga.py`, `classificacao.py` and `viagens.py` (trip grouping, date and itinerary rules), `despesas.py` (BRL conversion, payment-method rules, foreign-currency purchase and withdrawal rules, consolidation by type and currency with the running-balance statement, the group average and the proportional allocation of the BRL value, totals), `planejamento.py` (trip total, yearly totals, totals per category and per situation), `cotacao.py` (rate suggestion rule), `servicos/integracoes/` (`cotacao.py` interface, `frankfurter.py` client), `tests/`), `ruff.toml`, `pytest.ini`, `scripts/check_money_floats.py`, `scripts/backup.sh`, `scripts/restore.sh`, `.pre-commit-config.yaml`, `docs/project-files.md`, `docs/especificacao.md`, `make lint` / `make test` / `make check`, `tests/test_settings.py` (settings smoke tests), `tests/test_contas.py` (login-required and login/logout tests), `tests/conftest.py`, `tests/test_viagens_models.py` and `tests/test_despesas_models.py` (model tests), `tests/test_moeda.py`, `tests/test_classificacao.py`, `tests/test_importacao_antiga.py` and `tests/test_importar_banco_antigo.py` (conversion and import tests), `tests/test_migracao_gasto_sem_iof.py` (data migration that removed IOF, planned reservations and balances), `tests/test_compras_de_moeda.py` (foreign-currency purchase and statement tests), `tests/test_saque_de_moeda.py` (withdrawal of the leftover currency), `tests/test_viagens_conclusao_bloqueada.py` (completion blocked by planned expenses and by leftover currency), `.github/workflows/ci.yml` (runs `make check` on push and pull request), `.github/skills/`, `.github/agents/` (skills and agent roles), `.vscode/`, `.devcontainer/`.
 
-Not created yet: the production setup. Do not assume it exists or run commands that depend on it.
+Also exists: `scripts/backup_from_debian.sh`, which runs the existing SQLite backup on the Debian host and pulls the verified file to the development PC over SSH/SCP.
+
+The production-like Compose setup is running on a separate Debian host. Its `.env` and deployment credentials stay there; do not assume they are available in this development checkout.
 
 ## 3. Communication style
 
@@ -50,6 +52,7 @@ The `Makefile` is the single entry point; run `make help` for the list. Everythi
 | `make migrations` / `make migrate` | Create / apply migrations |
 | `make superuser` | Create an admin user |
 | `make backup` | Back up the SQLite database to `$HOME/Documents` (see `scripts/backup.sh`) |
+| `bash scripts/backup_from_debian.sh` | Create a backup on Debian and pull it to the development PC (SSH/SCP required) |
 | `make restore FILE=...` | Restore the database from a backup; asks for confirmation (see `scripts/restore.sh`) |
 | `make prod-up` | Production-like run, without the dev override |
 | `make lint` | `ruff check`, `ruff format --check` and the float-for-money check; changes nothing |
@@ -133,6 +136,7 @@ pytest and pytest-django are in the dev image and configured in `pytest.ini` (te
 - Make schema changes backward compatible when possible, and warn before any change that can lose data.
 - Backups use the SQLite backup API, not a plain file copy while the app is running.
 - `scripts/backup.sh` reads three optional variables: `COMPOSE` (default `docker compose`), `BACKUP_DIR` (default `$HOME/Documents`) and `BACKUP_KEEP` (default `14`). It refuses to run when `BACKUP_DIR` points inside the project, and backups are never versioned.
+- `scripts/backup_from_debian.sh` runs on the development PC, invokes the production backup on Debian, pulls the result with SCP, verifies the transfer checksum and keeps the local copy outside the repository. It is manual; scheduling is separate.
 
 ## 13. Docker and Compose
 

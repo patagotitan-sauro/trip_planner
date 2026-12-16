@@ -156,8 +156,9 @@ Done at the owner's request, before Phase 7.
 
 ## Phase 7: Production
 - [ ] `.env` on the main computer: DEBUG off, ALLOWED_HOSTS set.
-- [ ] `make prod-up` on the main computer.
-- [ ] Backup scheduled (cron) and copied off the machine.
+- [x] Production-like Compose service running on Debian (confirmed by the successful server backup).
+- [ ] Run `scripts/backup_from_debian.sh` from the development PC and verify the copied backup.
+- [ ] Schedule the backup pull on the development PC.
 - [ ] Restore tested once.
 - [ ] CI runs `make check` on each push.
 - [ ] The production container can reach `api.frankfurter.dev` over HTTPS (rate suggestion).

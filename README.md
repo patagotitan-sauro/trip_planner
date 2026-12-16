@@ -94,6 +94,16 @@ Examples:
 
 To restore, use `make restore FILE=...`; the procedure is described in [docs/project-files.md](docs/project-files.md).
 
+#### Pull a production backup to the development PC
+
+From the development PC, run:
+
+```bash
+bash scripts/backup_from_debian.sh
+```
+
+The script creates and verifies the SQLite backup on the Debian host over SSH, copies it to `$HOME/Documents/Docker_db_file/trip_planner` with SCP, and checks the transferred file's SHA-256 checksum. It uses normal SSH authentication and may prompt for a password more than once. The Debian host keeps the latest 14 backups; local copies are not automatically deleted. This command is manual; scheduling it is a separate step.
+
 ## Project structure
 
 ```
@@ -102,7 +112,7 @@ config/      Django settings, URLs, WSGI/ASGI
 servicos/    Business rules (pure Python) and integrations/
 templates/   Base template
 static/      Pico CSS, project styles and the expense-form script
-scripts/     Backup, restore and money-float check
+scripts/     Backup, restore, backup transfer and money-float check
 tests/       pytest suite
 docs/        Specification, roadmap, screen guide, file guide and mockups
 ```
