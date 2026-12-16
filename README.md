@@ -77,6 +77,19 @@ Common commands (`make help` lists all):
 
 Never run `docker compose down -v`: it deletes the database volume.
 
+### Backup and restore
+
+`make backup` runs `scripts/backup.sh` on the host where the app runs and writes a copy named `db-AAAAMMDD-HHMMSS.sqlite3`. Two optional variables change its behavior:
+
+| Variable | Default | Purpose |
+|---|---|---|
+| `BACKUP_DIR` | `$HOME/Documents` | Destination folder; must be outside the project, since backups are never versioned |
+| `BACKUP_KEEP` | `14` | Number of copies to keep; older `db-*.sqlite3` files are removed |
+
+Example: `make backup BACKUP_DIR=~/Documents/backups BACKUP_KEEP=30`.
+
+To restore, use `make restore FILE=...`; the procedure is described in [docs/project-files.md](docs/project-files.md).
+
 ## Project structure
 
 ```

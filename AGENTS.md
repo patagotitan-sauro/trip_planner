@@ -132,6 +132,7 @@ pytest and pytest-django are in the dev image and configured in `pytest.ini` (te
 - Commit all migrations. Never edit or delete an applied migration; create a new one.
 - Make schema changes backward compatible when possible, and warn before any change that can lose data.
 - Backups use the SQLite backup API, not a plain file copy while the app is running.
+- `scripts/backup.sh` reads three optional variables: `COMPOSE` (default `docker compose`), `BACKUP_DIR` (default `$HOME/Documents`) and `BACKUP_KEEP` (default `14`). It refuses to run when `BACKUP_DIR` points inside the project, and backups are never versioned.
 
 ## 13. Docker and Compose
 
