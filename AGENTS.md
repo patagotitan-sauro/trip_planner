@@ -49,7 +49,7 @@ The `Makefile` is the single entry point; run `make help` for the list. Everythi
 | `make logs` / `make shell` | Follow logs / open a shell in the container |
 | `make migrations` / `make migrate` | Create / apply migrations |
 | `make superuser` | Create an admin user |
-| `make backup` | Back up the SQLite database to `~/backups/trip-planner` (see `scripts/backup.sh`) |
+| `make backup` | Back up the SQLite database to `$HOME/Documents` (see `scripts/backup.sh`) |
 | `make restore FILE=...` | Restore the database from a backup; asks for confirmation (see `scripts/restore.sh`) |
 | `make prod-up` | Production-like run, without the dev override |
 | `make lint` | `ruff check`, `ruff format --check` and the float-for-money check; changes nothing |

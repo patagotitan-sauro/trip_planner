@@ -33,7 +33,7 @@ Short and basic. Grouped by purpose. Keep it updated when a file is added or rem
 | File | Why it exists |
 |---|---|
 | `Makefile` | One entry point for common tasks (`make up`, `make migrate`, `make shell`). Run `make help` for the list. |
-| `scripts/backup.sh` | Copies the SQLite database with the backup API, checks it and keeps the latest copies in `$HOME/Documents` (configurable by `BACKUP_DIR` and `BACKUP_KEEP`; refuses a destination inside the project). |
+| `scripts/backup.sh` | Copies the SQLite database with the backup API, checks it and keeps the latest copies in `$HOME/Documents`. It accepts `COMPOSE`, `BACKUP_DIR` and `BACKUP_KEEP`; refuses a destination inside the project and requires the `app` service to be running. |
 | `scripts/restore.sh` | Restores a checked backup after typing `SIM`, keeping a safety backup of the current database first. |
 
 ## Django project
