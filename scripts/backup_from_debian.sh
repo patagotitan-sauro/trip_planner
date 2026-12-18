@@ -30,12 +30,27 @@ fi
 
 mkdir -p "$local_backup_dir"
 
+control_dir="$(mktemp -d "${TMPDIR:-/tmp}/tp-ssh.XXXXXX")"
+control_socket="$control_dir/c"
+temporary_file=""
+cleanup() {
+    ssh -S "$control_socket" -O exit "$remote" >/dev/null 2>&1 || true
+    if [[ -n "$temporary_file" ]]; then
+        rm -f -- "$temporary_file"
+    fi
+    rm -f -- "$control_socket"
+    rmdir -- "$control_dir"
+}
+trap cleanup EXIT
+
+ssh_options=(-o ControlMaster=auto -o "ControlPath=$control_socket" -o ControlPersist=10m)
+
 remote_command="cd '$remote_project_dir' &&
 COMPOSE='docker compose -f compose.yaml' BACKUP_DIR='$remote_backup_dir' BACKUP_KEEP='$backup_keep' bash scripts/backup.sh &&
 printf 'BACKUP_FILE=%s\\n' \"\$(ls -1t '$remote_backup_dir'/db-*.sqlite3 | head -n 1)\""
 # These trusted host paths are intentionally expanded into the command run on Debian.
 # shellcheck disable=SC2029
-remote_output="$(ssh "$remote" "$remote_command")"
+remote_output="$(ssh "${ssh_options[@]}" "$remote" "$remote_command")"
 remote_file="$(printf '%s\n' "$remote_output" | sed -n 's/^BACKUP_FILE=//p')"
 
 if [[ -z "$remote_file" ]]; then
@@ -56,13 +71,12 @@ printf '%s\n' "$remote_output" | sed '/^BACKUP_FILE=/d'
 filename="${remote_file##*/}"
 local_file="$local_backup_dir/$filename"
 temporary_file="$(mktemp "$local_backup_dir/.${filename}.XXXXXX")"
-trap 'rm -f -- "$temporary_file"' EXIT
 
-scp "$remote:$remote_file" "$temporary_file"
+scp "${ssh_options[@]}" "$remote:$remote_file" "$temporary_file"
 
 # remote_file is restricted to the expected backup directory and filename above.
 # shellcheck disable=SC2029
-remote_checksum="$(ssh "$remote" "sha256sum '$remote_file'" | sed 's/[[:space:]].*$//')"
+remote_checksum="$(ssh "${ssh_options[@]}" "$remote" "sha256sum '$remote_file'" | sed 's/[[:space:]].*$//')"
 local_checksum="$(sha256sum "$temporary_file" | sed 's/[[:space:]].*$//')"
 if [[ "$remote_checksum" != "$local_checksum" ]]; then
     echo "Falha na verificação de integridade da transferência do backup." >&2
@@ -70,5 +84,5 @@ if [[ "$remote_checksum" != "$local_checksum" ]]; then
 fi
 
 mv -f -- "$temporary_file" "$local_file"
-trap - EXIT
+temporary_file=""
 printf 'Backup copiado e verificado: %s\n' "$local_file"

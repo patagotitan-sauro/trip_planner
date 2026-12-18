@@ -34,7 +34,7 @@ Short and basic. Grouped by purpose. Keep it updated when a file is added or rem
 |---|---|
 | `Makefile` | One entry point for common tasks (`make up`, `make migrate`, `make shell`). Run `make help` for the list. |
 | `scripts/backup.sh` | Copies the SQLite database with the backup API, checks it and keeps the latest copies in `$HOME/Documents`. It accepts `COMPOSE`, `BACKUP_DIR` and `BACKUP_KEEP`; refuses a destination inside the project and requires the `app` service to be running. |
-| `scripts/backup_from_debian.sh` | Run on the development PC: starts `scripts/backup.sh` on the Debian host over SSH, copies the created file with SCP, verifies its SHA-256 checksum and saves it under `$HOME/Documents/Docker_db_file/trip_planner`. |
+| `scripts/backup_from_debian.sh` | Run on the development PC: starts `scripts/backup.sh` on the Debian host over one reused SSH connection, copies the created file with SCP, verifies its SHA-256 checksum and saves it under `$HOME/Documents/Docker_db_file/trip_planner`. |
 | `scripts/restore.sh` | Restores a checked backup after typing `SIM`, keeping a safety backup of the current database first. |
 
 ## Django project

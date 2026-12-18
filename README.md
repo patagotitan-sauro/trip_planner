@@ -102,7 +102,7 @@ From the development PC, run:
 bash scripts/backup_from_debian.sh
 ```
 
-The script creates and verifies the SQLite backup on the Debian host over SSH, copies it to `$HOME/Documents/Docker_db_file/trip_planner` with SCP, and checks the transferred file's SHA-256 checksum. It uses normal SSH authentication and may prompt for a password more than once. The Debian host keeps the latest 14 backups; local copies are not automatically deleted. This command is manual; scheduling it is a separate step.
+The script creates and verifies the SQLite backup on the Debian host over SSH, copies it to `$HOME/Documents/Docker_db_file/trip_planner` with SCP, and checks the transferred file's SHA-256 checksum. It reuses one SSH connection for these steps, so normal SSH authentication should prompt for a password only once. The Debian host keeps the latest 14 backups; local copies are not automatically deleted. This command is manual; scheduling it is a separate step.
 
 ## Project structure
 
